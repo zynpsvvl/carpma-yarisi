@@ -1,0 +1,2 @@
+# carpma-yarisi
+çarpma oyunu
