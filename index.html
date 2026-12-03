@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Çarpma Yarışı 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a loud, sunny two-player race game for a classroom smartboard
+   IDEA a toy race track and an arcade cabinet: two lanes, chunky candy buttons
+   PICTURE the live 3D race band on top, avatars running toward the camera
+   COLOUR sky blue world, player 1 coral red, player 2 royal blue, sun yellow accent
+   TYPE Nunito throughout
+   LAYOUT 3D band top 40%, two player halves below with a slim VS column; same split on phones */
+:root{color-scheme:light;--p1:#ff4d5e;--p2:#2f7dff;--ink:#14213d;--sun:#ffd23f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden}
+body{font:600 16px/1.3 Nunito,system-ui,sans-serif;color:#fff;background:linear-gradient(#3fb4ff,#bfeaff 55%,#6fd14f 55%);touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+button{font-family:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid var(--sun);outline-offset:2px}
+#stage{position:fixed;left:0;top:0;width:100%;height:100%;transition:height .5s}
+body.split #stage{height:40%}
+#c{width:100%;height:100%;display:block}
+body.no3d #c{display:none}
+.screen{position:fixed;inset:0;display:none}
+.screen.on{display:flex}
+.half{top:40%}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#14213d;font:800 32px Nunito,sans-serif;color:var(--sun);z-index:99;transition:opacity .4s}
+#load.off{opacity:0;pointer-events:none}
+/* home */
+#home{align-items:flex-end;padding:4vh 4vw}
+.hero{background:#14213de0;border-radius:28px;padding:3vh 3vw;max-width:min(600px,92vw);box-shadow:0 10px 0 #0003}
+h1{font:800 clamp(41.6px,8.8vh,102.4px)/.88 Nunito,sans-serif;margin:0;color:var(--sun);text-shadow:0 6px 0 #e8590c;letter-spacing:-.01em}
+.sub{margin:.6em 0 1.2em;font-size:clamp(12.8px,1.9vh,19.2px);opacity:.92}
+.big{font:800 clamp(24px,5.2vh,54.4px)/1 Nunito,sans-serif;background:var(--sun);color:var(--ink);border:0;border-radius:24px;padding:.28em 1.3em .18em;border-bottom:10px solid #d99a00;box-shadow:0 8px 20px #0004}
+.big:active{transform:translateY(5px);border-bottom-width:5px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:1.4em}
+.chip{background:#ffffff1f;border-radius:99px;padding:6px 14px;font-size:clamp(12px,1.5vh,15.2px)}
+.topbtns{position:fixed;top:2vh;right:2vw;display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;z-index:5}
+.ib{font:700 clamp(12px,1.7vh,16.8px) Nunito,sans-serif;background:#fff;color:var(--ink);border:0;border-radius:14px;padding:10px 16px;border-bottom:5px solid #0003;min-height:48px}
+.ib:active{transform:translateY(3px);border-bottom-width:2px}
+.ib.dark{background:var(--ink);color:#fff}
+/* split screens */
+.side,.pane{flex:1;position:relative}
+.s1{background:linear-gradient(165deg,#ff6b78,#d61f3c)}
+.s2{background:linear-gradient(195deg,#4f97ff,#1747c8)}
+.mid{width:clamp(48px,4.6vw,84px);background:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;padding:8px 4px}
+.vs{font:800 clamp(17.6px,3.2vh,35.2px) Nunito,sans-serif;color:var(--sun)}
+.round{width:clamp(44px,4vw,70px);height:clamp(44px,4vw,70px);padding:0;border-radius:50%;font-size:clamp(12.8px,1.9vh,20.8px)}
+/* select */
+.side{display:flex;flex-direction:column;gap:1.3vh;padding:1.6vh 1.6vw}
+.side h2{margin:0;font:800 clamp(19.2px,3.4vh,36.8px)/1 Nunito,sans-serif}
+.side input{font:800 clamp(14.4px,2.4vh,25.6px) Nunito,sans-serif;border:0;border-radius:14px;padding:4px 14px;color:var(--ink);width:100%;user-select:text;-webkit-user-select:text}
+.avs{flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:1vh .8vw;min-height:0}
+.avb{background:#ffffff2e;border:4px solid transparent;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font:700 clamp(12px,1.6vh,17.6px) Nunito,sans-serif;padding:4px;min-height:0;transition:transform .15s}
+.avb img{flex:1;width:100%;min-height:0;object-fit:contain;pointer-events:none}
+.avb.sel{background:#fff;color:var(--ink);border-color:var(--sun);transform:scale(1.05)}
+.ready{font:800 clamp(19.2px,3.7vh,40px)/1 Nunito,sans-serif;border:0;border-radius:20px;padding:.3em .5em .2em;background:var(--sun);color:var(--ink);border-bottom:8px solid #d99a00}
+.side.rd .ready{background:#22c07a;color:#fff;border-bottom-color:#138a4b}
+.side.rd .avs,.side.rd input{opacity:.5;pointer-events:none}
+/* game panes */
+.pane{display:grid;grid-template-rows:auto auto minmax(0,1fr) minmax(0,1.55fr);gap:1.2vh;padding:1.4vh 1.4vw}
+.ph{display:flex;align-items:center;gap:12px}
+.pav{width:clamp(40px,7vh,76px);height:clamp(40px,7vh,76px);border-radius:50%;background:#ffffff40;object-fit:contain}
+.pname{font:800 clamp(16px,2.6vh,28.8px)/1 Nunito,sans-serif;display:block}
+.pcount{font-size:clamp(12px,1.6vh,16px);opacity:.92}
+.pscore{margin-left:auto;background:#0003;border-radius:99px;padding:6px 16px;font:800 clamp(14.4px,2.4vh,25.6px) Nunito,sans-serif;white-space:nowrap}
+.streak{background:var(--sun);color:var(--ink);border-radius:99px;padding:4px 12px;font:700 clamp(12px,1.6vh,16px) Nunito,sans-serif;display:none}
+.streak.on{display:inline-block;animation:pop .4s}
+.timer{height:clamp(18px,2.6vh,28px);background:#0000003a;border-radius:99px;position:relative;overflow:hidden}
+.timer i{position:absolute;inset:0;background:var(--sun);transform-origin:left;border-radius:99px}
+.timer.low i{background:#fff;animation:blink .5s infinite}
+.timer span{position:absolute;right:12px;top:50%;transform:translateY(-50%);font:700 clamp(12px,1.6vh,16px) Nunito,sans-serif;color:var(--ink)}
+.qcard{background:#fff;color:var(--ink);border-radius:22px;display:grid;place-items:center;text-align:center;padding:2.6vh 2vw 1vh;box-shadow:0 7px 0 #0003;position:relative;overflow:hidden}
+.qtext{font:800 clamp(20.8px,4.8vh,60.8px)/1.08 Nunito,sans-serif;text-wrap:balance}
+.qtext.long{font-size:clamp(18px,3.6vh,42px);line-height:1.2}
+.qtag{position:absolute;top:6px;left:12px;font:700 clamp(12px,1.3vh,12px) Nunito,sans-serif;color:#64748b}
+.opts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:1.2vh 1vw}
+.opt{border:0;border-radius:20px;font:800 clamp(17.6px,3.8vh,48px)/1 Nunito,sans-serif;color:#fff;border-bottom:clamp(5px,1vh,11px) solid #0005;box-shadow:inset 0 3px 0 #fff6;display:flex;align-items:center;justify-content:center;gap:.35em;padding:4px 10px;text-shadow:0 2px 0 #0004;min-height:0}
+.opt.sm{font-size:clamp(15px,3vh,34px);line-height:1.1}
+.opt b{font:700 clamp(12px,1.4vh,16px) Nunito,sans-serif;background:#0000003a;border-radius:8px;padding:3px 9px;text-shadow:none}
+.o0{background:#f59e0b}.o1{background:#16a34a}.o2{background:#ec4899}.o3{background:#0ea5e9}
+.opt:active{transform:translateY(4px);border-bottom-width:2px}
+.opt.right{background:#22c55e;outline:6px solid #fff;outline-offset:-6px;animation:pop .45s}
+.opt.wrong{background:#475569;animation:shake .4s}
+.opt.dim{opacity:.3}
+.fb{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%) scale(.6);opacity:0;pointer-events:none;background:#fff;color:var(--ink);padding:12px 26px;border-radius:24px;font:800 clamp(19.2px,3.7vh,43.2px)/1.1 Nunito,sans-serif;box-shadow:0 10px 0 #0003;text-align:center;transition:.22s;width:max-content;max-width:92%;z-index:3}
+.fb.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.fb.ok{color:#15803d}.fb.no{color:#c81e3a}
+.fb small{display:block;font:700 clamp(12px,1.8vh,20.8px)/1.25 Nunito,sans-serif;color:#334155;margin-top:4px}
+.donebox{grid-row:3/5;display:grid;place-items:center;align-content:center;gap:1vh;text-align:center}
+.donebox strong{font:800 clamp(27.2px,5.6vh,64px)/1 Nunito,sans-serif;color:var(--sun);text-shadow:0 4px 0 #0003}
+.donebox span{font-size:clamp(12.8px,2.1vh,22.4px)}
+/* race bar */
+#bar2d{position:absolute;left:50%;top:1.2vh;transform:translateX(-50%);width:min(70vw,900px);display:none;gap:6px;flex-direction:column;background:#14213dbb;border-radius:16px;padding:8px 14px}
+body.split #bar2d{display:flex}
+.lane{position:relative;height:clamp(22px,3vh,34px);border-radius:99px;background:#ffffff2a}
+.lane::after{content:'';position:absolute;right:0;top:0;bottom:0;width:clamp(18px,2vh,28px);border-radius:0 99px 99px 0;background:repeating-conic-gradient(#fff 0 25%,#14213d 0 50%) 0 0/10px 10px}
+.lane i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;transition:width .7s;width:0}
+.lane:nth-child(1) i{background:var(--p1)}.lane:nth-child(2) i{background:var(--p2)}
+.lane img{position:absolute;top:50%;height:150%;transform:translate(-50%,-50%);transition:left .7s;left:0;z-index:2;filter:drop-shadow(0 2px 2px #0006)}
+body.no3d #bar2d{top:50%;transform:translate(-50%,-50%);width:min(88vw,1100px);gap:3vh;padding:3vh 3vw}
+body.no3d .lane{height:7vh}
+#cd{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:800 clamp(64px,17.6vh,208px)/1 Nunito,sans-serif;color:var(--sun);-webkit-text-stroke:6px var(--ink);paint-order:stroke;pointer-events:none;opacity:0;z-index:4}
+#cd.go{animation:cd .9s ease-out}
+/* result */
+#res{justify-content:center;align-items:stretch;background:linear-gradient(#14213df2,#0b1530)}
+.resbox{width:min(1400px,100%);display:flex;flex-direction:column;gap:1.4vh;padding:1.6vh 2vw;min-height:0}
+.resbox h2{margin:0;text-align:center;font:800 clamp(24px,4.8vh,56px)/1 Nunito,sans-serif;color:var(--sun)}
+.resbox p{margin:0;text-align:center;opacity:.9;font-size:clamp(12px,1.6vh,17.6px)}
+.rcards{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.4vw;min-height:0}
+.rc{border-radius:22px;padding:1.4vh 1.4vw;display:flex;flex-direction:column;gap:1vh;min-height:0}
+.rhead{display:flex;align-items:center;gap:12px}
+.rhead img{width:clamp(44px,8vh,90px);height:clamp(44px,8vh,90px);background:#ffffff40;border-radius:50%}
+.rhead b{font:800 clamp(17.6px,2.9vh,32px)/1 Nunito,sans-serif}
+.rhead .crown{margin-left:auto;background:var(--sun);color:var(--ink);border-radius:99px;padding:4px 14px;font:700 clamp(12px,1.8vh,17.6px) Nunito,sans-serif}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stats div{background:#0003;border-radius:14px;padding:6px 10px;text-align:center}
+.stats strong{display:block;font:800 clamp(17.6px,3.2vh,36.8px)/1.05 Nunito,sans-serif}
+.stats span{font-size:clamp(12px,1.4vh,13.6px)}
+.wl{flex:1;overflow:auto;background:#fff;color:var(--ink);border-radius:14px;padding:8px 12px;font-size:clamp(12px,1.5vh,15.2px);touch-action:pan-y;min-height:0}
+.wl div{padding:5px 0;border-bottom:1px solid #e2e8f0}
+.wl em{font-style:normal;color:#15803d}.wl s{color:#c81e3a}
+.rbtns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;align-items:center}
+.rbtns .big{font-size:clamp(19.2px,3.7vh,38.4px)}
+/* modals */
+.modal{position:fixed;inset:0;background:#0b1530d9;display:none;align-items:center;justify-content:center;z-index:50;padding:2vh 2vw}
+.modal.on{display:flex}
+.mbox{background:#fff;color:var(--ink);border-radius:24px;width:min(1040px,96vw);max-height:94vh;display:flex;flex-direction:column;overflow:hidden;font-weight:700}
+.mhead{display:flex;gap:8px;padding:12px 16px;background:var(--ink);color:#fff;align-items:center;flex-wrap:wrap}
+.mhead h3{margin:0 auto 0 4px;font:800 26px Nunito,sans-serif;color:var(--sun)}
+.tab{background:#ffffff1f;color:#fff;border:0;border-radius:12px;padding:10px 16px;font:700 17px Nunito,sans-serif;min-height:46px}
+.tab.on{background:var(--sun);color:var(--ink)}
+.mbody{overflow:auto;padding:8px 22px 22px;touch-action:pan-y;user-select:text;-webkit-user-select:text}
+.row{display:grid;grid-template-columns:minmax(120px,230px) minmax(0,1fr);gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid #e5e7eb}
+.row>label,.row>span{font:700 18px Nunito,sans-serif}
+.row small{display:block;color:#64748b;font-weight:700;font-size:14px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{background:#eef2f7;color:var(--ink);border:2px solid #d7dee8;border-radius:12px;padding:10px 16px;font:700 17px Nunito,sans-serif;min-height:48px}
+.seg button.on{background:var(--p2);border-color:var(--p2);color:#fff}
+.step{display:flex;align-items:center;gap:12px}
+.step button{width:56px;height:56px;border-radius:14px;border:0;background:#eef2f7;font:800 30px Nunito,sans-serif;color:var(--ink)}
+.step output{font:800 34px Nunito,sans-serif;min-width:5ch;text-align:center;white-space:nowrap}
+.pool{background:#ecfdf3;color:#166534;border-radius:12px;padding:10px 14px;margin-top:14px}
+.pool.warn{background:#fff7e6;color:#92400e}
+.mfoot{display:flex;justify-content:flex-end;gap:10px;padding:12px 16px;border-top:1px solid #e5e7eb;background:#f8fafc}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 0}
+.filters select,.filters input,.form input,.form select{font:700 16px Nunito,sans-serif;border:2px solid #d7dee8;border-radius:10px;padding:10px 12px;min-height:46px;color:var(--ink);background:#fff}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 8px;border-bottom:1px solid #e5e7eb;vertical-align:top}
+th{background:#f1f5f9;position:sticky;top:0}
+td.n{white-space:nowrap;color:#64748b}
+td.a{color:#15803d;font-weight:900;white-space:nowrap}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px 0}
+.form .w{grid-column:1/-1}
+.form label{font-size:14px;color:#475569;display:flex;flex-direction:column;gap:4px}
+.del{border:0;background:#fee2e2;color:#b91c1c;border-radius:8px;padding:6px 10px;font-weight:800}
+/* pin */
+.pinbox{background:#fff;color:var(--ink);border-radius:26px;padding:22px;width:min(360px,92vw);text-align:center}
+.pinbox h3{margin:0 0 6px;font:800 28px Nunito,sans-serif}
+.dots{display:flex;justify-content:center;gap:14px;margin:12px 0 16px}
+.dots i{width:22px;height:22px;border-radius:50%;border:3px solid var(--ink)}
+.dots i.f{background:var(--ink)}
+.dots.bad{animation:shake .4s}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.keys button{height:64px;border:0;border-radius:16px;background:#eef2f7;font:800 30px Nunito,sans-serif;color:var(--ink)}
+.keys button:active{background:var(--sun)}
+.pausebox{background:var(--ink);border-radius:28px;padding:4vh 4vw;text-align:center;display:flex;flex-direction:column;gap:2vh;align-items:center}
+.pausebox h3{margin:0;font:800 clamp(28.8px,5.6vh,57.6px) Nunito,sans-serif;color:var(--sun)}
+@keyframes pop{0%{transform:scale(.7)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+@keyframes blink{50%{opacity:.45}}
+@keyframes cd{0%{opacity:0;transform:translate(-50%,-50%) scale(2.2)}25%{opacity:1;transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(.8)}}
+/* yeni modlar */
+.modes{display:flex;flex-wrap:wrap;gap:10px;margin-top:1.4em}
+.nrow{display:flex;gap:8px}
+.nrow input{flex:1}
+.pick{white-space:nowrap}
+.avs{grid-template-columns:repeat(6,minmax(0,1fr))}
+#setup{align-items:center;justify-content:center;padding:3vh 3vw;background:#0b1530a6}
+.setbox{background:#fff;color:var(--ink);border-radius:26px;width:min(1200px,100%);max-height:100%;overflow:auto;padding:clamp(16px,3vh,32px) clamp(16px,3vw,36px);box-shadow:0 12px 0 #0003;touch-action:pan-y}
+.setbox h2{margin:0 0 6px;font:800 clamp(26px,4.6vh,48px)/1.05 Nunito,sans-serif;color:var(--ink)}
+.lead{color:#475569;font-size:16px}
+.lead.small{font-size:14px}
+.center{text-align:center}
+.ngrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:14px 0;max-height:50vh;overflow:auto}
+.nm{border:3px solid #d7dee8;background:#f1f5f9;color:var(--ink);border-radius:14px;padding:12px 10px;font:800 clamp(16px,2.2vh,22px) Nunito,sans-serif;min-height:52px}
+.nm.on{background:var(--p2);border-color:var(--p2);color:#fff}
+.nm.off{opacity:.35}
+.pinbox.wide{width:min(900px,94vw)}
+.setbox .rbtns{margin-top:16px}
+.setbox .big{font-size:clamp(22px,4vh,40px)}
+.setbox .ib{background:#eef2f7}
+.setbox .ib.dark{background:var(--ink);color:#fff}
+.brk{display:flex;gap:18px;overflow-x:auto;padding:10px 0}
+.rnd{display:flex;flex-direction:column;justify-content:space-around;gap:10px;min-width:180px}
+.rnd h4{margin:0;font:800 18px Nunito,sans-serif;color:#64748b}
+.mt{border:2px solid #d7dee8;border-radius:12px;overflow:hidden;background:#f8fafc}
+.mt span{display:block;padding:8px 12px;font:700 17px Nunito,sans-serif}
+.mt span+span{border-top:1px solid #e2e8f0}
+.mt .w{background:#dcfce7;color:#166534;font-weight:700}
+.mt .l{color:#94a3b8;text-decoration:line-through}
+.mt .tbd{color:#94a3b8}
+.mt.cur{border-color:var(--sun);box-shadow:0 0 0 4px #ffd23f66}
+.teams{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin:14px 0}
+.tcol{border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.tcol.t0{background:#ffe4e8}.tcol.t1{background:#dbeafe}
+.tcol input{font:800 22px Nunito,sans-serif;border:0;border-radius:10px;padding:8px 12px;color:var(--ink)}
+textarea{width:100%;font:600 16px Nunito,sans-serif;border:2px solid #d7dee8;border-radius:12px;padding:10px 12px;color:var(--ink);resize:vertical;user-select:text;-webkit-user-select:text}
+.tboard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin:16px 0}
+.tsc{border-radius:22px;padding:18px;text-align:center;color:#fff}
+.tsc.t0{background:linear-gradient(165deg,#ff6b78,#d61f3c)}.tsc.t1{background:linear-gradient(195deg,#4f97ff,#1747c8)}
+.tsc span{display:block;font:800 clamp(20px,3vh,32px) Nunito,sans-serif}
+.tsc strong{display:block;font:800 clamp(56px,12vh,120px)/1 Nunito,sans-serif}
+.tsc.win{outline:8px solid var(--sun)}
+.hist{max-height:22vh;overflow:auto;color:#475569;font-size:15px}
+.hist div{padding:4px 0;border-bottom:1px solid #eef2f7}
+.step output{min-width:6ch}
+.sub2{font:800 20px Nunito,sans-serif;margin:18px 0 4px}
+.filebtn{display:inline-flex;align-items:center;cursor:pointer}
+table.rep td.pc{text-align:center;white-space:nowrap;font-weight:700}
+table.rep td.pc small{display:block;font-weight:500;color:#64748b;font-size:12px}
+td.pc.g{background:#dcfce7}td.pc.m{background:#fef3c7}td.pc.b{background:#fee2e2}
+/* oyun içi */
+.pw{display:none;border:0;border-radius:99px;background:var(--sun);color:var(--ink);font:800 clamp(14px,2vh,20px) Nunito,sans-serif;padding:6px 14px;border-bottom:4px solid #d99a00;animation:glow 1s infinite alternate}
+.pw.on{display:inline-block}
+.hint{display:none;border:0;border-radius:99px;background:#fff;color:var(--ink);font:800 clamp(14px,2vh,20px) Nunito,sans-serif;padding:6px 14px}
+.hint:disabled{opacity:.4}
+body.solo .hint{display:inline-block}
+.qhint{font:700 clamp(14px,2.2vh,24px) Nunito,sans-serif;color:#2563eb;margin-top:4px}
+.qhint:empty{display:none}
+.opt.gone{visibility:hidden}
+.pane.frozen::after{content:'Donduruldu!';position:absolute;inset:0;background:#bfe6ffcc;display:grid;place-items:center;font:800 clamp(30px,6vh,64px) Nunito,sans-serif;color:#1747c8;border:8px solid #fff;z-index:4}
+.fb.wide{width:min(92%,640px);text-align:left;top:66%}
+.fb.wide>div{text-align:center}
+.fb.act{pointer-events:auto}
+.fb .fbgo{margin-top:10px;width:100%;font-size:clamp(18px,2.8vh,28px)}
+.steps{margin:8px 0 0;padding-left:1.4em;font:700 clamp(15px,2.4vh,26px)/1.35 Nunito,sans-serif;color:var(--ink)}
+.steps li{opacity:0;animation:stepin .45s forwards}
+body.solo #pane1,body.solo #side1,body.solo #rc1,body.solo #l1,body.solo .vs{display:none}
+body.solo .timer{visibility:hidden;height:4px}
+body.solo .rcards{grid-template-columns:minmax(0,1fr);max-width:900px;width:100%;margin:0 auto}
+@keyframes stepin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes glow{from{box-shadow:0 0 0 0 #ffd23f99}to{box-shadow:0 0 0 8px #ffd23f00}}
+@media (max-width:700px){.teams,.tboard{grid-template-columns:minmax(0,1fr)}.ph .pav{display:none}.avs{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))}.row{grid-template-columns:minmax(0,1fr)}.form{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="load">Çarpma Yarışı yükleniyor…</div>
+<div id="stage"><canvas id="c"></canvas><div id="bar2d"><div class="lane" id="l0"><i></i><img alt=""></div><div class="lane" id="l1"><i></i><img alt=""></div></div><div id="cd"></div></div>
+
+<section id="home" class="screen on">
+  <div class="topbtns">
+    <button id="bFull" class="ib">Tam ekran</button>
+    <button id="bSnd" class="ib">Ses açık</button>
+    <button id="bTeach" class="ib dark">Öğretmen</button>
+  </div>
+  <div class="hero">
+    <h1>Çarpma<br>Yarışı</h1>
+    <p class="sub">4. sınıf matematik · Doğal sayılarla çarpma</p>
+    <button id="bPlay" class="big">OYNA</button>
+    <div class="modes"><button id="mTour" class="ib">Turnuva</button><button id="mTeam" class="ib">Takım yarışı</button><button id="mSolo" class="ib">Alıştırma</button></div>
+    <div id="sum" class="chips"></div>
+  </div>
+</section>
+
+<section id="sel" class="screen half">
+  <div class="side s1" id="side0"><h2>1. Oyuncu</h2><div class="nrow"><input id="n0" maxlength="14" autocomplete="off"><button class="ib pick" id="pk0">Listeden seç</button></div><div class="avs" id="avs0"></div><button class="ready" id="r0">HAZIRIM</button></div>
+  <div class="mid"><div class="vs">VS</div><button id="bBack" class="ib round" aria-label="Geri">←</button></div>
+  <div class="side s2" id="side1"><h2>2. Oyuncu</h2><div class="nrow"><input id="n1" maxlength="14" autocomplete="off"><button class="ib pick" id="pk1">Listeden seç</button></div><div class="avs" id="avs1"></div><button class="ready" id="r1">HAZIRIM</button></div>
+</section>
+
+<section id="game" class="screen half">
+  <div class="pane s1" id="pane0"></div>
+  <div class="mid"><div class="vs">VS</div><button id="bPause" class="ib round" aria-label="Duraklat">II</button></div>
+  <div class="pane s2" id="pane1"></div>
+</section>
+
+<section id="res" class="screen half">
+  <div class="resbox">
+    <h2 id="winTxt"></h2><p id="winSub"></p>
+    <div class="rcards"><div class="rc s1" id="rc0"></div><div class="rc s2" id="rc1"></div></div>
+    <div class="rbtns" id="rbtns"></div>
+  </div>
+</section>
+
+<section id="setup" class="screen"><div class="setbox" id="setbox"></div></section>
+
+<div id="names" class="modal"><div class="pinbox wide"><h3 id="namesT"></h3><div class="ngrid" id="ngrid"></div><button id="namesX" class="ib" style="margin-top:14px;width:100%">Kapat</button></div></div>
+
+<div id="pause" class="modal"><div class="pausebox"><h3>Mola</h3><button id="bResume" class="big">Devam</button><button id="bQuit" class="ib">Oyunu bitir</button></div></div>
+
+<div id="pin" class="modal"><div class="pinbox"><h3>Öğretmen girişi</h3><div style="color:#64748b">4 haneli şifre</div><div class="dots" id="dots"><i></i><i></i><i></i><i></i></div><div class="keys" id="keys"></div><button id="pinX" class="ib" style="margin-top:12px;width:100%">Vazgeç</button></div></div>
+
+<div id="teach" class="modal"><div class="mbox">
+  <div class="mhead"><h3>Öğretmen paneli</h3><button class="tab on" data-t="tSet">Ayarlar</button><button class="tab" data-t="tClass">Sınıfım</button><button class="tab" data-t="tRep">Rapor</button><button class="tab" data-t="tBank">Soru bankası</button><button class="tab" data-t="tAdd">Soru ekle</button></div>
+  <div class="mbody">
+    <div id="tSet">
+      <div class="row"><span>Zorluk</span><div class="seg" id="sDiff"></div></div>
+      <div class="row"><span>Soru sayısı<small>her oyuncu için</small></span><div class="step"><button data-st="count" data-d="-1">−</button><output id="oCount"></output><button data-st="count" data-d="1">+</button></div></div>
+      <div class="row"><span>Soru süresi<small>saniye</small></span><div class="step"><button data-st="time" data-d="-5">−</button><output id="oTime"></output><button data-st="time" data-d="5">+</button></div></div>
+      <div class="row"><span>Kazanımlar</span><div class="seg" id="sKaz"></div></div>
+      <div class="row"><span>Soru türleri</span><div class="seg" id="sTypes"></div></div>
+      <div class="row"><span>Yanlışta</span><div class="seg" id="sAns"></div></div>
+      <div class="row"><span>Pist</span><div class="seg" id="sPist"></div></div>
+      <div class="row"><span>Güçlendiriciler<small>+5 sn, rakibi dondur, 50:50</small></span><div class="seg" id="sPow"></div></div>
+      <div class="row"><span>Zayıf konuya ağırlık<small>listedeki öğrencilere zorlandığı konudan daha çok soru</small></span><div class="seg" id="sAdapt"></div></div>
+      <div class="row"><span>Ses ve müzik</span><div class="seg" id="sSnd"></div></div>
+      <div class="row"><label for="pinIn">Öğretmen şifresi<small>4 rakam</small></label><div class="filters" style="padding:0"><input id="pinIn" inputmode="numeric" maxlength="4" style="width:120px"><span id="pinMsg" style="color:#64748b"></span></div></div>
+      <div id="pool" class="pool"></div>
+    </div>
+    <div id="tClass" hidden>
+      <p class="lead">Her satıra bir öğrenci adı yazın (en fazla 14 harf). Oyuncular bu listeden seçilir; rapor yalnızca listedeki isimler için tutulur.</p>
+      <textarea id="rosterIn" rows="14" placeholder="Ali&#10;Ayşe&#10;Mehmet"></textarea>
+      <div class="filters"><button id="rosterSave" class="ib dark">Listeyi kaydet</button><span id="rosterMsg" class="lead"></span></div>
+    </div>
+    <div id="tRep" hidden>
+      <div class="filters"><span id="repN" class="lead"></span><button id="repCopy" class="ib dark">Excel için kopyala</button><button id="repReset" class="ib">Raporu sıfırla</button><span id="repMsg" class="lead"></span></div>
+      <p class="lead small">Yeşil %80 ve üstü, sarı %50–79, kırmızı %50’nin altı. “Zorlandığı konu” en az 3 soruda %70’in altında kalan en zayıf konudur.</p>
+      <div class="tw"><table id="repT" class="rep"></table></div>
+      <textarea id="repTxt" rows="6" hidden readonly></textarea>
+    </div>
+    <div id="tBank" hidden>
+      <div class="filters"><select id="fK"></select><select id="fD"><option value="0">Tüm zorluklar</option><option value="1">Kolay</option><option value="2">Orta</option><option value="3">Zor</option></select><input id="fS" placeholder="Ara: 25, problem, parantez…"><span id="fN" style="color:#64748b"></span></div>
+      <div class="tw"><table><thead><tr><th>#</th><th>Kazanım</th><th>Zorluk</th><th>Soru</th><th>Cevap</th><th>Yanlış şıklar</th></tr></thead><tbody id="bankT"></tbody></table></div>
+    </div>
+    <div id="tAdd" hidden>
+      <p style="color:#475569;margin:12px 0 0">Kendi sorularınız bu tahtadaki tarayıcıda saklanır ve oyuna karışır.</p>
+      <div class="form">
+        <label class="w">Soru<input id="aQ" placeholder="Örn. 125 × 8 = ?"></label>
+        <label>Doğru cevap<input id="aA"></label>
+        <label>Yanlış şık 1<input id="aW1"></label>
+        <label>Yanlış şık 2<input id="aW2"></label>
+        <label>Yanlış şık 3<input id="aW3"></label>
+        <label>Kazanım<select id="aK"></select></label>
+        <label>Zorluk<select id="aD"><option value="1">Kolay</option><option value="2" selected>Orta</option><option value="3">Zor</option></select></label>
+        <div class="w"><button id="aSave" class="ib dark">Soruyu ekle</button> <span id="aMsg" style="color:#64748b;margin-left:8px"></span></div>
+      </div>
+      <h4 class="sub2">Toplu ekle</h4>
+      <p class="lead small">Excel’den satırları kopyalayıp yapıştırın ya da .csv / .txt dosyası seçin. Her satır: <b>Soru ; Doğru cevap ; Yanlış 1 ; Yanlış 2 ; Yanlış 3 ; Kazanım (1-5) ; Zorluk (1-3)</b>. Son iki sütun isteğe bağlı; boşsa “Diğer” ve “Orta” olur. Yeni bir ünite için Kazanım 5 kullanın.</p>
+      <textarea id="bulkIn" rows="6" placeholder="48 ÷ 6 = ?;8;6;9;7;5;1"></textarea>
+      <div class="filters"><button id="bAdd" class="ib dark">Yapıştırılanları ekle</button><label class="ib filebtn">Dosyadan yükle<input id="bFile" type="file" accept=".csv,.txt,text/csv,text/plain" hidden></label><span id="bMsg" class="lead"></span></div>
+      <div class="filters"><h4 class="sub2" style="margin:0">Kendi sorularım</h4><button id="custClear" class="del">Hepsini sil</button></div>
+      <div class="tw"><table><thead><tr><th>Soru</th><th>Cevap</th><th>Kazanım</th><th></th></tr></thead><tbody id="custT"></tbody></table></div>
+    </div>
+  </div>
+  <div class="mfoot"><button id="tClose" class="ib dark">Kaydet ve kapat</button></div>
+</div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
+<script>
+{
+const BANK=[{"k":3,"d":2,"q":"28 × 300 = ?","a":"8400","o":["840","84.000","8500"],"e":"28 × 3 = 84, sonra 2 sıfır ekle → 8400","t":"hesap","id":1},{"k":3,"d":1,"q":"94 × 20 = ?","a":"1880","o":["188","18.800","1890"],"e":"94 × 2 = 188, sonra 1 sıfır ekle → 1880","t":"hesap","id":2},{"k":3,"d":2,"q":"48 × 200 = ?","a":"9600","o":["960","96.000","9700"],"e":"48 × 2 = 96, sonra 2 sıfır ekle → 9600","t":"hesap","id":3},{"k":3,"d":2,"q":"25 × 4000 = ?","a":"100.000","o":["10.000","1.000.000","96.000"],"e":"25 × 4 = 100, sonra 3 sıfır ekle → 100.000","t":"hesap","id":4},{"k":3,"d":2,"q":"36 × 400 = ?","a":"14.400","o":["1440","144.000","13.400"],"e":"36 × 4 = 144, sonra 2 sıfır ekle → 14.400","t":"hesap","id":5},{"k":3,"d":3,"q":"115 × 800 = ?","a":"92.000","o":["9200","920.000","93.000"],"e":"115 × 8 = 920, sonra 2 sıfır ekle → 92.000","t":"hesap","id":6},{"k":3,"d":2,"q":"308 × 70 = ?","a":"21.560","o":["2156","215.600","21.490"],"e":"308 × 7 = 2156, sonra 1 sıfır ekle → 21.560","t":"hesap","id":7},{"k":3,"d":2,"q":"99 × 700 = ?","a":"69.300","o":["6930","693.000","68.300"],"e":"99 × 7 = 693, sonra 2 sıfır ekle → 69.300","t":"hesap","id":8},{"k":3,"d":2,"q":"142 × 40 = ?","a":"5680","o":["568","56.800","5580"],"e":"142 × 4 = 568, sonra 1 sıfır ekle → 5680","t":"hesap","id":9},{"k":3,"d":2,"q":"72 × 500 = ?","a":"36.000","o":["3600","360.000","35.000"],"e":"72 × 5 = 360, sonra 2 sıfır ekle → 36.000","t":"hesap","id":10},{"k":3,"d":1,"q":"49 × 60 = ?","a":"2940","o":["294","29.400","2950"],"e":"49 × 6 = 294, sonra 1 sıfır ekle → 2940","t":"hesap","id":11},{"k":3,"d":2,"q":"34 × 9000 = ?","a":"306.000","o":["30.600","3.060.000","316.000"],"e":"34 × 9 = 306, sonra 3 sıfır ekle → 306.000","t":"hesap","id":12},{"k":3,"d":3,"q":"361 × 200 = ?","a":"72.200","o":["7220","722.000","72.400"],"e":"361 × 2 = 722, sonra 2 sıfır ekle → 72.200","t":"hesap","id":13},{"k":3,"d":2,"q":"256 × 90 = ?","a":"23.040","o":["2304","230.400","23.050"],"e":"256 × 9 = 2304, sonra 1 sıfır ekle → 23.040","t":"hesap","id":14},{"k":3,"d":1,"q":"58 × 80 = ?","a":"4640","o":["464","46.400","4740"],"e":"58 × 8 = 464, sonra 1 sıfır ekle → 4640","t":"hesap","id":15},{"k":3,"d":3,"q":"248 × 300 = ?","a":"74.400","o":["7440","744.000","74.500"],"e":"248 × 3 = 744, sonra 2 sıfır ekle → 74.400","t":"hesap","id":16},{"k":3,"d":2,"q":"46 × 6000 = ?","a":"276.000","o":["27.600","2.760.000","266.000"],"e":"46 × 6 = 276, sonra 3 sıfır ekle → 276.000","t":"hesap","id":17},{"k":3,"d":2,"q":"187 × 70 = ?","a":"13.090","o":["1309","130.900","13.160"],"e":"187 × 7 = 1309, sonra 1 sıfır ekle → 13.090","t":"hesap","id":18},{"k":3,"d":3,"q":"514 × 200 = ?","a":"102.800","o":["10.280","1.028.000","102.900"],"e":"514 × 2 = 1028, sonra 2 sıfır ekle → 102.800","t":"hesap","id":19},{"k":3,"d":3,"q":"136 × 900 = ?","a":"122.400","o":["12.240","1.224.000","123.300"],"e":"136 × 9 = 1224, sonra 2 sıfır ekle → 122.400","t":"hesap","id":20},{"k":3,"d":1,"q":"95 × 60 = ?","a":"5700","o":["570","57.000","5760"],"e":"95 × 6 = 570, sonra 1 sıfır ekle → 5700","t":"hesap","id":21},{"k":3,"d":2,"q":"52 × 7000 = ?","a":"364.000","o":["36.400","3.640.000","374.000"],"e":"52 × 7 = 364, sonra 3 sıfır ekle → 364.000","t":"hesap","id":22},{"k":3,"d":1,"q":"14 × 5 kısa yoldan nasıl yapılır?","a":"14 × 10 ÷ 2","o":["14 × 10 ÷ 5","14 × 100 ÷ 4","14 × 100 ÷ 2"],"e":"× 5 = × 10 ve 2'ye böl → 140 ÷ 2 = 70","t":"hesap","id":23},{"k":3,"d":1,"q":"27 × 5 kısa yoldan nasıl yapılır?","a":"27 × 10 ÷ 2","o":["27 × 100 ÷ 4","27 × 10 ÷ 4","27 × 10 ÷ 5"],"e":"× 5 = × 10 ve 2'ye böl → 270 ÷ 2 = 135","t":"hesap","id":24},{"k":3,"d":1,"q":"44 × 5 kısa yoldan nasıl yapılır?","a":"44 × 10 ÷ 2","o":["44 × 100 ÷ 4","44 × 10 ÷ 4","44 × 10 ÷ 5"],"e":"× 5 = × 10 ve 2'ye böl → 440 ÷ 2 = 220","t":"hesap","id":25},{"k":3,"d":1,"q":"64 × 5 kısa yoldan nasıl yapılır?","a":"64 × 10 ÷ 2","o":["64 × 100 ÷ 4","64 × 100 ÷ 2","64 × 10 ÷ 5"],"e":"× 5 = × 10 ve 2'ye böl → 640 ÷ 2 = 320","t":"hesap","id":26},{"k":3,"d":1,"q":"28 × 5 kısa yoldan nasıl yapılır?","a":"28 × 10 ÷ 2","o":["28 × 10 ÷ 5","28 × 100 ÷ 4","28 × 10 ÷ 4"],"e":"× 5 = × 10 ve 2'ye böl → 280 ÷ 2 = 140","t":"hesap","id":27},{"k":3,"d":1,"q":"18 × 5 kısa yoldan nasıl yapılır?","a":"18 × 10 ÷ 2","o":["18 × 100 ÷ 4","18 × 10 ÷ 4","18 × 10 ÷ 5"],"e":"× 5 = × 10 ve 2'ye böl → 180 ÷ 2 = 90","t":"hesap","id":28},{"k":3,"d":1,"q":"32 × 5 kısa yoldan nasıl yapılır?","a":"32 × 10 ÷ 2","o":["32 × 100 ÷ 4","32 × 100 ÷ 2","32 × 10 ÷ 5"],"e":"× 5 = × 10 ve 2'ye böl → 320 ÷ 2 = 160","t":"hesap","id":29},{"k":3,"d":1,"q":"48 × 5 kısa yoldan nasıl yapılır?","a":"48 × 10 ÷ 2","o":["48 × 100 ÷ 2","48 × 10 ÷ 4","48 × 100 ÷ 4"],"e":"× 5 = × 10 ve 2'ye böl → 480 ÷ 2 = 240","t":"hesap","id":30},{"k":3,"d":1,"q":"72 × 5 kısa yoldan nasıl yapılır?","a":"72 × 10 ÷ 2","o":["72 × 100 ÷ 2","72 × 10 ÷ 5","72 × 100 ÷ 4"],"e":"× 5 = × 10 ve 2'ye böl → 720 ÷ 2 = 360","t":"hesap","id":31},{"k":3,"d":1,"q":"25 × 5 kısa yoldan nasıl yapılır?","a":"25 × 10 ÷ 2","o":["25 × 100 ÷ 2","25 × 10 ÷ 5","25 × 10 ÷ 4"],"e":"× 5 = × 10 ve 2'ye böl → 250 ÷ 2 = 125","t":"hesap","id":32},{"k":3,"d":1,"q":"22 × 5 kısa yoldan nasıl yapılır?","a":"22 × 10 ÷ 2","o":["22 × 100 ÷ 2","22 × 100 ÷ 4","22 × 10 ÷ 5"],"e":"× 5 = × 10 ve 2'ye böl → 220 ÷ 2 = 110","t":"hesap","id":33},{"k":3,"d":1,"q":"36 × 5 kısa yoldan nasıl yapılır?","a":"36 × 10 ÷ 2","o":["36 × 100 ÷ 4","36 × 10 ÷ 5","36 × 100 ÷ 2"],"e":"× 5 = × 10 ve 2'ye böl → 360 ÷ 2 = 180","t":"hesap","id":34},{"k":3,"d":1,"q":"56 × 5 kısa yoldan nasıl yapılır?","a":"56 × 10 ÷ 2","o":["56 × 100 ÷ 2","56 × 100 ÷ 4","56 × 10 ÷ 4"],"e":"× 5 = × 10 ve 2'ye böl → 560 ÷ 2 = 280","t":"hesap","id":35},{"k":3,"d":1,"q":"84 × 5 kısa yoldan nasıl yapılır?","a":"84 × 10 ÷ 2","o":["84 × 10 ÷ 4","84 × 100 ÷ 2","84 × 10 ÷ 5"],"e":"× 5 = × 10 ve 2'ye böl → 840 ÷ 2 = 420","t":"hesap","id":36},{"k":3,"d":1,"q":"54 × 5 kısa yoldan nasıl yapılır?","a":"54 × 10 ÷ 2","o":["54 × 10 ÷ 4","54 × 100 ÷ 2","54 × 100 ÷ 4"],"e":"× 5 = × 10 ve 2'ye böl → 540 ÷ 2 = 270","t":"hesap","id":37},{"k":3,"d":1,"q":"34 × 5 kısa yoldan nasıl yapılır?","a":"34 × 10 ÷ 2","o":["34 × 10 ÷ 5","34 × 100 ÷ 2","34 × 100 ÷ 4"],"e":"× 5 = × 10 ve 2'ye böl → 340 ÷ 2 = 170","t":"hesap","id":38},{"k":3,"d":2,"q":"14 × 25 kısa yoldan nasıl yapılır?","a":"14 × 100 ÷ 4","o":["14 × 10 ÷ 4","14 × 100 ÷ 2","14 × 10 ÷ 5"],"e":"× 25 = × 100 ve 4'e böl → 1400 ÷ 4 = 350","t":"hesap","id":39},{"k":3,"d":2,"q":"27 × 25 kısa yoldan nasıl yapılır?","a":"27 × 100 ÷ 4","o":["27 × 10 ÷ 4","27 × 10 ÷ 2","27 × 10 ÷ 5"],"e":"× 25 = × 100 ve 4'e böl → 2700 ÷ 4 = 675","t":"hesap","id":40},{"k":3,"d":2,"q":"44 × 25 kısa yoldan nasıl yapılır?","a":"44 × 100 ÷ 4","o":["44 × 100 ÷ 2","44 × 10 ÷ 2","44 × 10 ÷ 4"],"e":"× 25 = × 100 ve 4'e böl → 4400 ÷ 4 = 1100","t":"hesap","id":41},{"k":3,"d":2,"q":"64 × 25 kısa yoldan nasıl yapılır?","a":"64 × 100 ÷ 4","o":["64 × 10 ÷ 5","64 × 10 ÷ 2","64 × 10 ÷ 4"],"e":"× 25 = × 100 ve 4'e böl → 6400 ÷ 4 = 1600","t":"hesap","id":42},{"k":3,"d":2,"q":"28 × 25 kısa yoldan nasıl yapılır?","a":"28 × 100 ÷ 4","o":["28 × 10 ÷ 4","28 × 100 ÷ 2","28 × 10 ÷ 5"],"e":"× 25 = × 100 ve 4'e böl → 2800 ÷ 4 = 700","t":"hesap","id":43},{"k":3,"d":2,"q":"18 × 25 kısa yoldan nasıl yapılır?","a":"18 × 100 ÷ 4","o":["18 × 100 ÷ 2","18 × 10 ÷ 5","18 × 10 ÷ 2"],"e":"× 25 = × 100 ve 4'e böl → 1800 ÷ 4 = 450","t":"hesap","id":44},{"k":3,"d":2,"q":"32 × 25 kısa yoldan nasıl yapılır?","a":"32 × 100 ÷ 4","o":["32 × 10 ÷ 4","32 × 10 ÷ 2","32 × 100 ÷ 2"],"e":"× 25 = × 100 ve 4'e böl → 3200 ÷ 4 = 800","t":"hesap","id":45},{"k":3,"d":2,"q":"48 × 25 kısa yoldan nasıl yapılır?","a":"48 × 100 ÷ 4","o":["48 × 100 ÷ 2","48 × 10 ÷ 5","48 × 10 ÷ 4"],"e":"× 25 = × 100 ve 4'e böl → 4800 ÷ 4 = 1200","t":"hesap","id":46},{"k":3,"d":2,"q":"72 × 25 kısa yoldan nasıl yapılır?","a":"72 × 100 ÷ 4","o":["72 × 10 ÷ 4","72 × 100 ÷ 2","72 × 10 ÷ 5"],"e":"× 25 = × 100 ve 4'e böl → 7200 ÷ 4 = 1800","t":"hesap","id":47},{"k":3,"d":2,"q":"25 × 25 kısa yoldan nasıl yapılır?","a":"25 × 100 ÷ 4","o":["25 × 100 ÷ 2","25 × 10 ÷ 4","25 × 10 ÷ 5"],"e":"× 25 = × 100 ve 4'e böl → 2500 ÷ 4 = 625","t":"hesap","id":48},{"k":3,"d":2,"q":"22 × 25 kısa yoldan nasıl yapılır?","a":"22 × 100 ÷ 4","o":["22 × 10 ÷ 2","22 × 10 ÷ 4","22 × 10 ÷ 5"],"e":"× 25 = × 100 ve 4'e böl → 2200 ÷ 4 = 550","t":"hesap","id":49},{"k":3,"d":2,"q":"36 × 25 kısa yoldan nasıl yapılır?","a":"36 × 100 ÷ 4","o":["36 × 10 ÷ 2","36 × 10 ÷ 5","36 × 10 ÷ 4"],"e":"× 25 = × 100 ve 4'e böl → 3600 ÷ 4 = 900","t":"hesap","id":50},{"k":3,"d":2,"q":"56 × 25 kısa yoldan nasıl yapılır?","a":"56 × 100 ÷ 4","o":["56 × 10 ÷ 4","56 × 10 ÷ 2","56 × 10 ÷ 5"],"e":"× 25 = × 100 ve 4'e böl → 5600 ÷ 4 = 1400","t":"hesap","id":51},{"k":3,"d":2,"q":"84 × 25 kısa yoldan nasıl yapılır?","a":"84 × 100 ÷ 4","o":["84 × 10 ÷ 2","84 × 10 ÷ 4","84 × 100 ÷ 2"],"e":"× 25 = × 100 ve 4'e böl → 8400 ÷ 4 = 2100","t":"hesap","id":52},{"k":3,"d":2,"q":"54 × 25 kısa yoldan nasıl yapılır?","a":"54 × 100 ÷ 4","o":["54 × 10 ÷ 2","54 × 100 ÷ 2","54 × 10 ÷ 5"],"e":"× 25 = × 100 ve 4'e böl → 5400 ÷ 4 = 1350","t":"hesap","id":53},{"k":3,"d":2,"q":"34 × 25 kısa yoldan nasıl yapılır?","a":"34 × 100 ÷ 4","o":["34 × 100 ÷ 2","34 × 10 ÷ 5","34 × 10 ÷ 4"],"e":"× 25 = × 100 ve 4'e böl → 3400 ÷ 4 = 850","t":"hesap","id":54},{"k":3,"d":2,"q":"14 × 50 kısa yoldan nasıl yapılır?","a":"14 × 100 ÷ 2","o":["14 × 10 ÷ 5","14 × 10 ÷ 4","14 × 100 ÷ 4"],"e":"× 50 = × 100 ve 2'ye böl → 1400 ÷ 2 = 700","t":"hesap","id":55},{"k":3,"d":2,"q":"27 × 50 kısa yoldan nasıl yapılır?","a":"27 × 100 ÷ 2","o":["27 × 10 ÷ 4","27 × 10 ÷ 2","27 × 10 ÷ 5"],"e":"× 50 = × 100 ve 2'ye böl → 2700 ÷ 2 = 1350","t":"hesap","id":56},{"k":3,"d":2,"q":"44 × 50 kısa yoldan nasıl yapılır?","a":"44 × 100 ÷ 2","o":["44 × 100 ÷ 4","44 × 10 ÷ 5","44 × 10 ÷ 4"],"e":"× 50 = × 100 ve 2'ye böl → 4400 ÷ 2 = 2200","t":"hesap","id":57},{"k":3,"d":2,"q":"64 × 50 kısa yoldan nasıl yapılır?","a":"64 × 100 ÷ 2","o":["64 × 10 ÷ 4","64 × 10 ÷ 5","64 × 10 ÷ 2"],"e":"× 50 = × 100 ve 2'ye böl → 6400 ÷ 2 = 3200","t":"hesap","id":58},{"k":3,"d":2,"q":"28 × 50 kısa yoldan nasıl yapılır?","a":"28 × 100 ÷ 2","o":["28 × 100 ÷ 4","28 × 10 ÷ 4","28 × 10 ÷ 2"],"e":"× 50 = × 100 ve 2'ye böl → 2800 ÷ 2 = 1400","t":"hesap","id":59},{"k":3,"d":2,"q":"18 × 50 kısa yoldan nasıl yapılır?","a":"18 × 100 ÷ 2","o":["18 × 10 ÷ 2","18 × 100 ÷ 4","18 × 10 ÷ 4"],"e":"× 50 = × 100 ve 2'ye böl → 1800 ÷ 2 = 900","t":"hesap","id":60},{"k":3,"d":2,"q":"32 × 50 kısa yoldan nasıl yapılır?","a":"32 × 100 ÷ 2","o":["32 × 10 ÷ 4","32 × 10 ÷ 2","32 × 10 ÷ 5"],"e":"× 50 = × 100 ve 2'ye böl → 3200 ÷ 2 = 1600","t":"hesap","id":61},{"k":3,"d":2,"q":"48 × 50 kısa yoldan nasıl yapılır?","a":"48 × 100 ÷ 2","o":["48 × 10 ÷ 5","48 × 100 ÷ 4","48 × 10 ÷ 2"],"e":"× 50 = × 100 ve 2'ye böl → 4800 ÷ 2 = 2400","t":"hesap","id":62},{"k":3,"d":2,"q":"72 × 50 kısa yoldan nasıl yapılır?","a":"72 × 100 ÷ 2","o":["72 × 100 ÷ 4","72 × 10 ÷ 5","72 × 10 ÷ 2"],"e":"× 50 = × 100 ve 2'ye böl → 7200 ÷ 2 = 3600","t":"hesap","id":63},{"k":3,"d":2,"q":"25 × 50 kısa yoldan nasıl yapılır?","a":"25 × 100 ÷ 2","o":["25 × 10 ÷ 4","25 × 100 ÷ 4","25 × 10 ÷ 5"],"e":"× 50 = × 100 ve 2'ye böl → 2500 ÷ 2 = 1250","t":"hesap","id":64},{"k":3,"d":2,"q":"22 × 50 kısa yoldan nasıl yapılır?","a":"22 × 100 ÷ 2","o":["22 × 10 ÷ 2","22 × 10 ÷ 4","22 × 100 ÷ 4"],"e":"× 50 = × 100 ve 2'ye böl → 2200 ÷ 2 = 1100","t":"hesap","id":65},{"k":3,"d":2,"q":"36 × 50 kısa yoldan nasıl yapılır?","a":"36 × 100 ÷ 2","o":["36 × 100 ÷ 4","36 × 10 ÷ 2","36 × 10 ÷ 5"],"e":"× 50 = × 100 ve 2'ye böl → 3600 ÷ 2 = 1800","t":"hesap","id":66},{"k":3,"d":2,"q":"56 × 50 kısa yoldan nasıl yapılır?","a":"56 × 100 ÷ 2","o":["56 × 10 ÷ 5","56 × 100 ÷ 4","56 × 10 ÷ 4"],"e":"× 50 = × 100 ve 2'ye böl → 5600 ÷ 2 = 2800","t":"hesap","id":67},{"k":3,"d":2,"q":"84 × 50 kısa yoldan nasıl yapılır?","a":"84 × 100 ÷ 2","o":["84 × 100 ÷ 4","84 × 10 ÷ 4","84 × 10 ÷ 2"],"e":"× 50 = × 100 ve 2'ye böl → 8400 ÷ 2 = 4200","t":"hesap","id":68},{"k":3,"d":2,"q":"54 × 50 kısa yoldan nasıl yapılır?","a":"54 × 100 ÷ 2","o":["54 × 10 ÷ 5","54 × 10 ÷ 4","54 × 10 ÷ 2"],"e":"× 50 = × 100 ve 2'ye böl → 5400 ÷ 2 = 2700","t":"hesap","id":69},{"k":3,"d":2,"q":"34 × 50 kısa yoldan nasıl yapılır?","a":"34 × 100 ÷ 2","o":["34 × 10 ÷ 5","34 × 10 ÷ 2","34 × 10 ÷ 4"],"e":"× 50 = × 100 ve 2'ye böl → 3400 ÷ 2 = 1700","t":"hesap","id":70},{"k":3,"d":1,"q":"15 × 5 işleminde kısa yol: 15 × 10 = 150. Sonra 150'yi kaça böleriz?","a":"2","o":["4","5","10"],"e":"× 5 = × 10 ve 2'ye böl","t":"kavram","id":71},{"k":3,"d":2,"q":"15 × 25 işleminde kısa yol: 15 × 100 = 1500. Sonra 1500'ü kaça böleriz?","a":"4","o":["2","5","25"],"e":"× 25 = × 100 ve 4'e böl","t":"kavram","id":72},{"k":3,"d":2,"q":"15 × 50 işleminde kısa yol: 15 × 100 = 1500. Sonra 1500'ü kaça böleriz?","a":"2","o":["4","5","50"],"e":"× 50 = × 100 ve 2'ye böl","t":"kavram","id":73},{"k":3,"d":2,"q":"Bir sayıyı 25 ile çarpmanın kısa yolu hangisidir?","a":"100 ile çarp, 4'e böl","o":["10 ile çarp, 2'ye böl","100 ile çarp, 2'ye böl","5 ile çarp, 4'e böl"],"e":"25 = 100 ÷ 4","t":"kavram","id":74},{"k":3,"d":1,"q":"Bir sayıyı 5 ile çarpmanın kısa yolu hangisidir?","a":"10 ile çarp, 2'ye böl","o":["100 ile çarp, 4'e böl","10 ile çarp, 5'e böl","2 ile çarp, 10'a böl"],"e":"5 = 10 ÷ 2","t":"kavram","id":75},{"k":3,"d":2,"q":"Bir sayıyı 50 ile çarpmanın kısa yolu hangisidir?","a":"100 ile çarp, 2'ye böl","o":["100 ile çarp, 4'e böl","10 ile çarp, 2'ye böl","50 ile çarp, 2'ye böl"],"e":"50 = 100 ÷ 2","t":"kavram","id":76},{"k":3,"d":3,"q":"46 × 6000 işleminde önce 46 × 6 yapılır. Sonuca kaç sıfır eklenir?","a":"3","o":["2","4","1"],"e":"6000'de 3 sıfır var","t":"kavram","id":77},{"k":3,"d":2,"q":"28 × 300 = 28 × 3 = 84 ve sonuna kaç sıfır?","a":"2","o":["1","3","0"],"e":"300'de 2 sıfır var","t":"kavram","id":78},{"k":3,"d":3,"q":"64 × 8000 = ?","a":"512.000","o":["51.200","5.120.000","504.000"],"e":"64 × 8 = 512, sonra 3 sıfır ekle","t":"hesap","id":79},{"k":3,"d":3,"q":"125 × 40 = ?","a":"5000","o":["500","50.000","4960"],"e":"125 × 4 = 500, sonra 1 sıfır ekle","t":"hesap","id":80},{"k":3,"d":3,"q":"207 × 30 = ?","a":"6210","o":["621","62.100","6310"],"e":"207 × 3 = 621, sonra 1 sıfır ekle","t":"hesap","id":81},{"k":3,"d":2,"q":"83 × 500 = ?","a":"41.500","o":["4150","415.000","42.500"],"e":"83 × 5 = 415, sonra 2 sıfır ekle","t":"hesap","id":82},{"k":3,"d":3,"q":"450 × 20 = ?","a":"9000","o":["900","90.000","9100"],"e":"450 × 2 = 900, sonra 1 sıfır ekle","t":"hesap","id":83},{"k":3,"d":3,"q":"19 × 7000 = ?","a":"133.000","o":["13.300","1.330.000","140.000"],"e":"19 × 7 = 133, sonra 3 sıfır ekle","t":"hesap","id":84},{"k":3,"d":3,"q":"333 × 300 = ?","a":"99.900","o":["9990","999.000","99.600"],"e":"333 × 3 = 999, sonra 2 sıfır ekle","t":"hesap","id":85},{"k":3,"d":2,"q":"76 × 90 = ?","a":"6840","o":["684","68.400","6850"],"e":"76 × 9 = 684, sonra 1 sıfır ekle","t":"hesap","id":86},{"k":4,"d":1,"q":"7 × 10 = ?","a":"70","o":["7","700","7000"],"e":"10 ile çarparken sayının sonuna 1 sıfır eklenir","t":"hesap","id":87},{"k":4,"d":1,"q":"45 × 10 = ?","a":"450","o":["45","4500","45.000"],"e":"10 ile çarparken sayının sonuna 1 sıfır eklenir","t":"hesap","id":88},{"k":4,"d":1,"q":"8 × 100 = ?","a":"800","o":["80","8000","80.000"],"e":"100 ile çarparken sayının sonuna 2 sıfır eklenir","t":"hesap","id":89},{"k":4,"d":1,"q":"23 × 100 = ?","a":"2300","o":["230","23.000","230.000"],"e":"100 ile çarparken sayının sonuna 2 sıfır eklenir","t":"hesap","id":90},{"k":4,"d":1,"q":"6 × 1000 = ?","a":"6000","o":["600","60.000","60"],"e":"1000 ile çarparken sayının sonuna 3 sıfır eklenir","t":"hesap","id":91},{"k":4,"d":1,"q":"9 × 1000 = ?","a":"9000","o":["900","90.000","90"],"e":"1000 ile çarparken sayının sonuna 3 sıfır eklenir","t":"hesap","id":92},{"k":4,"d":1,"q":"120 × 10 = ?","a":"1200","o":["120","12.000","120.000"],"e":"10 ile çarparken sayının sonuna 1 sıfır eklenir","t":"hesap","id":93},{"k":4,"d":1,"q":"57 × 100 = ?","a":"5700","o":["570","57.000","570.000"],"e":"100 ile çarparken sayının sonuna 2 sıfır eklenir","t":"hesap","id":94},{"k":4,"d":2,"q":"305 × 10 = ?","a":"3050","o":["305","30.500","305.000"],"e":"10 ile çarparken sayının sonuna 1 sıfır eklenir","t":"hesap","id":95},{"k":4,"d":2,"q":"450 × 100 = ?","a":"45.000","o":["4500","450.000","4.500.000"],"e":"100 ile çarparken sayının sonuna 2 sıfır eklenir","t":"hesap","id":96},{"k":4,"d":2,"q":"36 × 1000 = ?","a":"36.000","o":["3600","360.000","360"],"e":"1000 ile çarparken sayının sonuna 3 sıfır eklenir","t":"hesap","id":97},{"k":4,"d":2,"q":"208 × 100 = ?","a":"20.800","o":["2080","208.000","2.080.000"],"e":"100 ile çarparken sayının sonuna 2 sıfır eklenir","t":"hesap","id":98},{"k":4,"d":2,"q":"99 × 1000 = ?","a":"99.000","o":["9900","990.000","990"],"e":"1000 ile çarparken sayının sonuna 3 sıfır eklenir","t":"hesap","id":99},{"k":4,"d":2,"q":"700 × 10 = ?","a":"7000","o":["700","70.000","700.000"],"e":"10 ile çarparken sayının sonuna 1 sıfır eklenir","t":"hesap","id":100},{"k":4,"d":3,"q":"125 × 1000 = ?","a":"125.000","o":["12.500","1.250.000","1250"],"e":"1000 ile çarparken sayının sonuna 3 sıfır eklenir","t":"hesap","id":101},{"k":4,"d":3,"q":"840 × 1000 = ?","a":"840.000","o":["84.000","8.400.000","8400"],"e":"1000 ile çarparken sayının sonuna 3 sıfır eklenir","t":"hesap","id":102},{"k":4,"d":3,"q":"503 × 1000 = ?","a":"503.000","o":["50.300","5.030.000","5030"],"e":"1000 ile çarparken sayının sonuna 3 sıfır eklenir","t":"hesap","id":103},{"k":4,"d":2,"q":"910 × 100 = ?","a":"91.000","o":["9100","910.000","9.100.000"],"e":"100 ile çarparken sayının sonuna 2 sıfır eklenir","t":"hesap","id":104},{"k":4,"d":1,"q":"14 × 1000 = ?","a":"14.000","o":["1400","140.000","140"],"e":"1000 ile çarparken sayının sonuna 3 sıfır eklenir","t":"hesap","id":105},{"k":4,"d":1,"q":"260 × 10 = ?","a":"2600","o":["260","26.000","260.000"],"e":"10 ile çarparken sayının sonuna 1 sıfır eklenir","t":"hesap","id":106},{"k":4,"d":1,"q":"56 × ■ = 5600   ■ kaçtır?","a":"100","o":["10","1000","10.000"],"e":"Eklenen sıfır sayısına bak","t":"eksik","id":107},{"k":4,"d":2,"q":"34 × ■ = 34.000   ■ kaçtır?","a":"1000","o":["10","100","10.000"],"e":"Eklenen sıfır sayısına bak","t":"eksik","id":108},{"k":4,"d":2,"q":"408 × ■ = 4080   ■ kaçtır?","a":"10","o":["100","1000","10.000"],"e":"Eklenen sıfır sayısına bak","t":"eksik","id":109},{"k":4,"d":1,"q":"72 × ■ = 720   ■ kaçtır?","a":"10","o":["100","1000","10.000"],"e":"Eklenen sıfır sayısına bak","t":"eksik","id":110},{"k":4,"d":2,"q":"15 × ■ = 15.000   ■ kaçtır?","a":"1000","o":["10","100","10.000"],"e":"Eklenen sıfır sayısına bak","t":"eksik","id":111},{"k":4,"d":3,"q":"630 × ■ = 63.000   ■ kaçtır?","a":"100","o":["10","1000","10.000"],"e":"Eklenen sıfır sayısına bak","t":"eksik","id":112},{"k":4,"d":2,"q":"■ × 100 = 3700   ■ kaçtır?","a":"37","o":["370","38","3700"],"e":"Sondaki sıfırları at","t":"eksik","id":113},{"k":4,"d":1,"q":"■ × 1000 = 5000   ■ kaçtır?","a":"5","o":["50","6","500"],"e":"Sondaki sıfırları at","t":"eksik","id":114},{"k":4,"d":3,"q":"■ × 1000 = 260.000   ■ kaçtır?","a":"260","o":["2600","26","26.000"],"e":"Sondaki sıfırları at","t":"eksik","id":115},{"k":4,"d":1,"q":"■ × 10 = 810   ■ kaçtır?","a":"81","o":["810","82","8100"],"e":"Sondaki sıfırları at","t":"eksik","id":116},{"k":4,"d":2,"q":"Hangisinin sonucu 4500'dür?","a":"45 × 100","o":["45 × 10","45 × 1000","450 × 100"],"e":"45'in sonuna 2 sıfır","t":"kavram","id":117},{"k":4,"d":2,"q":"Hangisinin sonucu 32.000'dir?","a":"32 × 1000","o":["32 × 100","320 × 1000","3200 × 100"],"e":"32'nin sonuna 3 sıfır","t":"kavram","id":118},{"k":4,"d":1,"q":"Bir sayıyı 100 ile çarparken sonuna kaç sıfır ekleriz?","a":"2","o":["1","3","0"],"e":"100'de 2 sıfır var","t":"kavram","id":119},{"k":1,"d":2,"q":"124 × 12 = ?","a":"1488","o":["372","12.648","1388"],"e":"124 × 2 = 248, 124 × 10 = 1240, toplam 1488","t":"hesap","id":120},{"k":1,"d":2,"q":"213 × 13 = ?","a":"2769","o":["852","2759","2779"],"e":"213 × 3 = 639, 213 × 10 = 2130, toplam 2769","t":"hesap","id":121},{"k":1,"d":2,"q":"132 × 21 = ?","a":"2772","o":["396","26.532","2762"],"e":"132 × 1 = 132, 132 × 20 = 2640, toplam 2772","t":"hesap","id":122},{"k":1,"d":2,"q":"311 × 22 = ?","a":"6842","o":["1244","62.822","6852"],"e":"311 × 2 = 622, 311 × 20 = 6220, toplam 6842","t":"hesap","id":123},{"k":1,"d":2,"q":"105 × 14 = ?","a":"1470","o":["525","1370","1460"],"e":"105 × 4 = 420, 105 × 10 = 1050, toplam 1470","t":"hesap","id":124},{"k":1,"d":2,"q":"241 × 11 = ?","a":"2651","o":["482","24.341","2751"],"e":"241 × 1 = 241, 241 × 10 = 2410, toplam 2651","t":"hesap","id":125},{"k":1,"d":2,"q":"143 × 15 = ?","a":"2145","o":["858","2245","15.015"],"e":"143 × 5 = 715, 143 × 10 = 1430, toplam 2145","t":"hesap","id":126},{"k":1,"d":2,"q":"122 × 32 = ?","a":"3904","o":["610","4004","3894"],"e":"122 × 2 = 244, 122 × 30 = 3660, toplam 3904","t":"hesap","id":127},{"k":1,"d":3,"q":"234 × 15 = ?","a":"3510","o":["1404","3520","3500"],"e":"234 × 5 = 1170, 234 × 10 = 2340, toplam 3510","t":"hesap","id":128},{"k":1,"d":3,"q":"312 × 23 = ?","a":"7176","o":["1560","63.336","7166"],"e":"312 × 3 = 936, 312 × 20 = 6240, toplam 7176","t":"hesap","id":129},{"k":1,"d":3,"q":"408 × 25 = ?","a":"10.200","o":["2856","83.640","10.190"],"e":"408 × 5 = 2040, 408 × 20 = 8160, toplam 10.200","t":"hesap","id":130},{"k":1,"d":3,"q":"256 × 34 = ?","a":"8704","o":["1792","8694","8604"],"e":"256 × 4 = 1024, 256 × 30 = 7680, toplam 8704","t":"hesap","id":131},{"k":1,"d":3,"q":"175 × 42 = ?","a":"7350","o":["1050","7250","7450"],"e":"175 × 2 = 350, 175 × 40 = 7000, toplam 7350","t":"hesap","id":132},{"k":1,"d":3,"q":"329 × 27 = ?","a":"8883","o":["2961","8783","8983"],"e":"329 × 7 = 2303, 329 × 20 = 6580, toplam 8883","t":"hesap","id":133},{"k":1,"d":3,"q":"506 × 18 = ?","a":"9108","o":["4554","54.648","9098"],"e":"506 × 8 = 4048, 506 × 10 = 5060, toplam 9108","t":"hesap","id":134},{"k":1,"d":3,"q":"617 × 36 = ?","a":"22.212","o":["5553","22.312","22.222"],"e":"617 × 6 = 3702, 617 × 30 = 18.510, toplam 22.212","t":"hesap","id":135},{"k":1,"d":3,"q":"482 × 53 = ?","a":"25.546","o":["3856","25.646","25.536"],"e":"482 × 3 = 1446, 482 × 50 = 24.100, toplam 25.546","t":"hesap","id":136},{"k":1,"d":3,"q":"395 × 64 = ?","a":"25.280","o":["3950","25.380","238.580"],"e":"395 × 4 = 1580, 395 × 60 = 23.700, toplam 25.280","t":"hesap","id":137},{"k":1,"d":3,"q":"723 × 29 = ?","a":"20.967","o":["7953","151.107","20.867"],"e":"723 × 9 = 6507, 723 × 20 = 14.460, toplam 20.967","t":"hesap","id":138},{"k":1,"d":3,"q":"860 × 47 = ?","a":"40.420","o":["9460","350.020","40.320"],"e":"860 × 7 = 6020, 860 × 40 = 34.400, toplam 40.420","t":"hesap","id":139},{"k":1,"d":3,"q":"154 × 26 = ?","a":"4004","o":["1232","3994","31.724"],"e":"154 × 6 = 924, 154 × 20 = 3080, toplam 4004","t":"hesap","id":140},{"k":1,"d":3,"q":"268 × 19 = ?","a":"5092","o":["2680","4992","5192"],"e":"268 × 9 = 2412, 268 × 10 = 2680, toplam 5092","t":"hesap","id":141},{"k":1,"d":3,"q":"147 × 33 = ?","a":"4851","o":["882","4751","4841"],"e":"147 × 3 = 441, 147 × 30 = 4410, toplam 4851","t":"hesap","id":142},{"k":1,"d":2,"q":"222 × 44 = ?","a":"9768","o":["1776","9778","9758"],"e":"222 × 4 = 888, 222 × 40 = 8880, toplam 9768","t":"hesap","id":143},{"k":1,"d":2,"q":"301 × 31 = ?","a":"9331","o":["1204","9341","90.601"],"e":"301 × 1 = 301, 301 × 30 = 9030, toplam 9331","t":"hesap","id":144},{"k":1,"d":2,"q":"410 × 12 = ?","a":"4920","o":["1230","41.820","4910"],"e":"410 × 2 = 820, 410 × 10 = 4100, toplam 4920","t":"hesap","id":145},{"k":1,"d":3,"q":"Bir kolide 144 kalem var. 24 kolide kaç kalem vardır?","a":"3456","o":["864","3556","3446"],"e":"144 × 24 = 3456","t":"problem","id":146},{"k":1,"d":3,"q":"Bir otobüste 46 kişi var. 125 otobüste kaç kişi vardır?","a":"5750","o":["1250","5850","5740"],"e":"125 × 46 = 5750","t":"problem","id":147},{"k":1,"d":2,"q":"Bir kitap 112 sayfa. 13 kitapta toplam kaç sayfa vardır?","a":"1456","o":["448","1556","1446"],"e":"112 × 13 = 1456","t":"problem","id":148},{"k":1,"d":3,"q":"Bir okulda her sınıfta 32 öğrenci var. 215 sınıfta kaç öğrenci vardır?","a":"6880","o":["1075","6980","6870"],"e":"215 × 32 = 6880","t":"problem","id":149},{"k":1,"d":3,"q":"Bir çiftçi her gün 135 yumurta topluyor. 28 günde kaç yumurta toplar?","a":"3780","o":["1350","3880","3770"],"e":"135 × 28 = 3780","t":"problem","id":150},{"k":1,"d":2,"q":"Bir kutuda 121 boncuk var. 12 kutuda kaç boncuk vardır?","a":"1452","o":["363","1552","1442"],"e":"121 × 12 = 1452","t":"problem","id":151},{"k":1,"d":3,"q":"Bir uçak her seferde 186 yolcu taşıyor. 45 seferde kaç yolcu taşır?","a":"8370","o":["1674","8470","8360"],"e":"186 × 45 = 8370","t":"problem","id":152},{"k":1,"d":3,"q":"Bir fabrika saatte 254 oyuncak üretiyor. 18 saatte kaç oyuncak üretir?","a":"4572","o":["2286","4672","4562"],"e":"254 × 18 = 4572","t":"problem","id":153},{"k":1,"d":3,"q":"Bir sinema salonunda 168 koltuk var. 23 salonda kaç koltuk vardır?","a":"3864","o":["840","3964","3854"],"e":"168 × 23 = 3864","t":"problem","id":154},{"k":1,"d":2,"q":"Bir kasada 210 elma var. 14 kasada kaç elma vardır?","a":"2940","o":["1050","3040","2930"],"e":"210 × 14 = 2940","t":"problem","id":155},{"k":1,"d":3,"q":"Bir sayfada 325 harf var. 37 sayfada kaç harf vardır?","a":"12.025","o":["3250","12.125","12.015"],"e":"325 × 37 = 12.025","t":"problem","id":156},{"k":1,"d":3,"q":"Bir bisiklet tekeri günde 416 tur atıyor. 25 günde kaç tur atar?","a":"10.400","o":["2912","10.500","10.390"],"e":"416 × 25 = 10.400","t":"problem","id":157},{"k":3,"d":1,"q":"Bir defter 5 TL. 36 defter kaç TL eder? Kısa yoldan hangi işlemle buluruz?","a":"36 × 10 ÷ 2","o":["36 × 10 ÷ 4","36 × 100 ÷ 4","36 × 10 ÷ 5"],"e":"× 5 = × 10 ve 2'ye böl → 360 ÷ 2 = 180","t":"problem","id":158},{"k":3,"d":2,"q":"Bir paket kraker 25 TL. 24 paket kaç TL eder? Kısa yoldan hangi işlemle buluruz?","a":"24 × 100 ÷ 4","o":["24 × 10 ÷ 2","24 × 100 ÷ 2","24 × 10 ÷ 4"],"e":"× 25 = × 100 ve 4'e böl → 2400 ÷ 4 = 600","t":"problem","id":159},{"k":3,"d":2,"q":"Bir kutuda 50 bilye var. 18 kutuda kaç bilye vardır? Kısa yoldan hangi işlemle buluruz?","a":"18 × 100 ÷ 2","o":["18 × 10 ÷ 4","18 × 10 ÷ 5","18 × 10 ÷ 2"],"e":"× 50 = × 100 ve 2'ye böl → 1800 ÷ 2 = 900","t":"problem","id":160},{"k":3,"d":2,"q":"Bir rafta 100 kitap var. 47 rafta kaç kitap vardır?","a":"4700","o":["470","47.000","3700"],"e":"47 × 100 = 4700","t":"problem","id":161},{"k":3,"d":1,"q":"Bir kolide 10 süt var. 85 kolide kaç süt vardır?","a":"850","o":["85","8500","840"],"e":"85 × 10 = 850","t":"problem","id":162},{"k":3,"d":3,"q":"Bir sandıkta 1000 düğme var. 64 sandıkta kaç düğme vardır?","a":"64.000","o":["6400","640.000","65.000"],"e":"64 × 1000 = 64.000","t":"problem","id":163},{"k":3,"d":2,"q":"Bir öğrenci her gün 25 soru çözüyor. 32 günde kaç soru çözer? Kısa yoldan hangi işlemle buluruz?","a":"32 × 100 ÷ 4","o":["32 × 10 ÷ 5","32 × 100 ÷ 2","32 × 10 ÷ 2"],"e":"× 25 = × 100 ve 4'e böl → 3200 ÷ 4 = 800","t":"problem","id":164},{"k":3,"d":2,"q":"Bir paket 50 kâğıt. 26 pakette kaç kâğıt vardır? Kısa yoldan hangi işlemle buluruz?","a":"26 × 100 ÷ 2","o":["26 × 10 ÷ 5","26 × 10 ÷ 4","26 × 10 ÷ 2"],"e":"× 50 = × 100 ve 2'ye böl → 2600 ÷ 2 = 1300","t":"problem","id":165},{"k":3,"d":3,"q":"Bir tır 300 koli taşıyor. 48 tır kaç koli taşır?","a":"14.400","o":["1440","144.000","14.100"],"e":"48 × 300 = 14.400","t":"problem","id":166},{"k":3,"d":2,"q":"Ali her gün 20 sayfa kitap okuyor. 93 günde kaç sayfa okur?","a":"1860","o":["186","18.600","1760"],"e":"93 × 20 = 1860","t":"problem","id":167},{"k":3,"d":3,"q":"Bir şişe 2000 mililitre su alıyor. 125 şişe kaç mililitre su alır?","a":"250.000","o":["25.000","2.500.000","251.000"],"e":"125 × 2000 = 250.000","t":"problem","id":168},{"k":3,"d":1,"q":"Bir eldiven 5 parmaklı. 28 eldivende kaç parmak var? Kısa yoldan hangi işlemle buluruz?","a":"28 × 10 ÷ 2","o":["28 × 100 ÷ 4","28 × 100 ÷ 2","28 × 10 ÷ 5"],"e":"× 5 = × 10 ve 2'ye böl → 280 ÷ 2 = 140","t":"problem","id":169},{"k":2,"d":1,"q":"(4 × 5) × 7 = ?","a":"140","o":["45","135","160"],"e":"Çarpanların sırası değişse de sonuç değişmez","t":"hesap","id":170},{"k":2,"d":1,"q":"2 × (6 × 5) = ?","a":"60","o":["13","40","65"],"e":"Çarpanların sırası değişse de sonuç değişmez","t":"hesap","id":171},{"k":2,"d":1,"q":"(2 × 9) × 5 = ?","a":"90","o":["16","95","85"],"e":"Çarpanların sırası değişse de sonuç değişmez","t":"hesap","id":172},{"k":2,"d":2,"q":"25 × (4 × 8) = ?","a":"800","o":["37","200","850"],"e":"Çarpanların sırası değişse de sonuç değişmez","t":"hesap","id":173},{"k":2,"d":2,"q":"(5 × 7) × 20 = ?","a":"700","o":["32","140","750"],"e":"Çarpanların sırası değişse de sonuç değişmez","t":"hesap","id":174},{"k":2,"d":2,"q":"4 × 13 × 25 = ?","a":"1300","o":["42","325","1200"],"e":"Çarpanların sırası değişse de sonuç değişmez","t":"hesap","id":175},{"k":2,"d":2,"q":"(50 × 9) × 2 = ?","a":"900","o":["61","450","950"],"e":"Çarpanların sırası değişse de sonuç değişmez","t":"hesap","id":176},{"k":2,"d":3,"q":"(125 × 3) × 8 = ?","a":"3000","o":["136","1000","2000"],"e":"Çarpanların sırası değişse de sonuç değişmez","t":"hesap","id":177},{"k":2,"d":3,"q":"5 × 37 × 20 = ?","a":"3700","o":["62","740","3500"],"e":"Çarpanların sırası değişse de sonuç değişmez","t":"hesap","id":178},{"k":2,"d":2,"q":"2 × 48 × 5 = ?","a":"480","o":["55","96","500"],"e":"Çarpanların sırası değişse de sonuç değişmez","t":"hesap","id":179},{"k":2,"d":1,"q":"(3 × 2) × 4 = ?","a":"24","o":["9","20","12"],"e":"Çarpanların sırası değişse de sonuç değişmez","t":"hesap","id":180},{"k":2,"d":1,"q":"3 × (2 × 4) = ?","a":"24","o":["9","20","12"],"e":"Çarpanların sırası değişse de sonuç değişmez","t":"hesap","id":181},{"k":2,"d":1,"q":"(3 × 8) × 5 = 3 × (8 × ■)   ■ kaçtır?","a":"5","o":["3","8","15"],"e":"Sıra değişince sonuç değişmez","t":"eksik","id":182},{"k":2,"d":1,"q":"6 × 4 × 2 = 2 × 6 × ■   ■ kaçtır?","a":"4","o":["6","2","8"],"e":"Sıra değişince sonuç değişmez","t":"eksik","id":183},{"k":2,"d":2,"q":"(7 × 5) × 4 = 7 × (■ × 4)   ■ kaçtır?","a":"5","o":["7","4","20"],"e":"Sıra değişince sonuç değişmez","t":"eksik","id":184},{"k":2,"d":2,"q":"9 × 2 × 5 = 9 × ■   ■ kaçtır?","a":"10","o":["7","2","11"],"e":"Sıra değişince sonuç değişmez","t":"eksik","id":185},{"k":2,"d":2,"q":"25 × 7 × 4 = ■ × 7   ■ kaçtır?","a":"100","o":["29","25","11"],"e":"Sıra değişince sonuç değişmez","t":"eksik","id":186},{"k":2,"d":3,"q":"(12 × 5) × 6 = 12 × ■   ■ kaçtır?","a":"30","o":["11","60","72"],"e":"Sıra değişince sonuç değişmez","t":"eksik","id":187},{"k":2,"d":3,"q":"4 × 19 × 25 = 19 × ■   ■ kaçtır?","a":"100","o":["29","44","50"],"e":"Sıra değişince sonuç değişmez","t":"eksik","id":188},{"k":2,"d":2,"q":"8 × (5 × 3) = (8 × 5) × ■   ■ kaçtır?","a":"3","o":["5","8","15"],"e":"Sıra değişince sonuç değişmez","t":"eksik","id":189},{"k":2,"d":2,"q":"Hangisi 4 × 7 × 25 ile AYNI sonucu verir?","a":"(4 × 25) × 7","o":["4 + 7 + 25","(4 × 7) + 25","4 × (7 + 25)"],"e":"Çarpmada sıra değişmesi sonucu değiştirmez","t":"kavram","id":190},{"k":2,"d":2,"q":"25 × 9 × 4 işlemini en kolay hangi sırayla yaparız?","a":"(25 × 4) × 9","o":["(25 × 9) × 4","25 + 9 + 4","(9 × 4) + 25"],"e":"Çarpmada sıra değişmesi sonucu değiştirmez","t":"kavram","id":191},{"k":2,"d":2,"q":"5 × 17 × 2 işlemini en kolay nasıl yaparız?","a":"(5 × 2) × 17","o":["(5 × 17) × 2","5 + 17 + 2","(17 × 2) + 5"],"e":"Çarpmada sıra değişmesi sonucu değiştirmez","t":"kavram","id":192},{"k":2,"d":1,"q":"(2 × 3) × 4 ile hangisinin sonucu aynıdır?","a":"2 × (3 × 4)","o":["2 + (3 × 4)","(2 + 3) × 4","2 × 3 + 4"],"e":"Çarpmada sıra değişmesi sonucu değiştirmez","t":"kavram","id":193},{"k":2,"d":1,"q":"Üç sayının çarpımında sayıların yeri değişirse sonuç ne olur?","a":"Değişmez","o":["Artar","Azalır","Sıfır olur"],"e":"Çarpmada sıra değişmesi sonucu değiştirmez","t":"kavram","id":194},{"k":2,"d":2,"q":"Hangisinin sonucu FARKLIDIR?","a":"(6 + 5) × 2","o":["(6 × 5) × 2","6 × (5 × 2)","(2 × 6) × 5"],"e":"Çarpmada sıra değişmesi sonucu değiştirmez","t":"kavram","id":195},{"k":2,"d":3,"q":"Hangisinin sonucu diğerlerinden FARKLIDIR?","a":"(8 × 5) + 3","o":["8 × (5 × 3)","(3 × 8) × 5","(5 × 3) × 8"],"e":"Çarpmada sıra değişmesi sonucu değiştirmez","t":"kavram","id":196},{"k":2,"d":2,"q":"Parantez içindeki işlem ne zaman yapılır?","a":"İlk önce","o":["En son","Hiç yapılmaz","Ortada"],"e":"Çarpmada sıra değişmesi sonucu değiştirmez","t":"kavram","id":197}];
+const KAZ={1:['M.4.1.4.1','3 basamaklı × 2 basamaklı'],2:['M.4.1.4.2','Sıra değişmesi, parantez'],3:['M.4.1.4.3','Kısa yoldan çarpma (10-100-1000 katları, 5, 25, 50)'],4:['M.4.1.4.4','10, 100, 1000 ile zihinden'],5:['Diğer','Kendi eklediğim sorular']};
+const TYPES={hesap:'İşlem',problem:'Problem',kavram:'Kavram',eksik:'Eksik sayı'};
+const DIFF={kolay:'Kolay',orta:'Orta',zor:'Zor',karisik:'Karışık (kolaydan zora)'};
+const DN=['','Kolay','Orta','Zor'];
+const AV={kedi:{n:'Kedi',c:{b:0xff9f43,h:0xffad5c}},ayi:{n:'Ayı',c:{b:0x9a6236,h:0xa86c3d}},tavsan:{n:'Tavşan',c:{b:0xf4eef1,h:0xffffff,f:0xffc2d4}},robot:{n:'Robot',c:{b:0xe63946,h:0xdfe7f0,f:0x3d4a5c}},astronot:{n:'Astronot',c:{b:0xf2f5f8,h:0xffffff,f:0x9aa7b5}},kurbaga:{n:'Kurbağa',c:{b:0x45d164,h:0x5fe07a,belly:0xd9f7a0,f:0x2fae4c}},penguen:{n:'Penguen',c:{b:0x2d3440,h:0x2d3440,belly:0xffffff,f:0xff9f1a}},dino:{n:'Dino',c:{b:0x22c7a9,h:0x2ad4b4,belly:0xc8f7e3,f:0x179e86}},aslan:{n:'Aslan',c:{b:0xf4b400,h:0xffc93c,belly:0xffe7a0,f:0xd9822b}},ejderha:{n:'Ejderha',c:{b:0xf3722c,h:0xf8961e,belly:0xffd166,f:0xc8501a}},uzayli:{n:'Uzaylı',c:{b:0x57cc99,h:0x80ed99,f:0x38a3a5}},panda:{n:'Panda',c:{b:0xf7f7f7,h:0xffffff,f:0x222222,a:0x222222}}};
+const AVK=Object.keys(AV);
+const TOP={t1:'3 bas. × 2 bas.',t2:'Sıra ve parantez',t10:'10-100-1000 katları',t5:'× 5 kısa yol',t25:'× 25 kısa yol',t50:'× 50 kısa yol',t4:'× 10, 100, 1000',t0:'Kendi soruları'};
+const PISTS={cayir:'Çayır',kar:'Karlı dağ',uzay:'Uzay',rastgele:'Her oyunda farklı'};
+const PW={zaman:'+5 saniye',dondur:'Rakibi dondur',yari:'50:50'};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const load=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const DEF={diff:'karisik',count:10,time:30,kaz:[1,2,3,4,5],types:['hesap','problem','kavram','eksik'],showAns:true,sound:true,music:true,pin:'1234',theme:'cayir',power:true,adapt:true};
+const S=Object.assign({},DEF,load('cy_set',{}));
+let custom=load('cy_custom',[]),roster=load('cy_roster',[]),stats=load('cy_stats',{});
+const saveS=()=>save('cy_set',S);
+
+/* ---------- ses ---------- */
+let AC=null,master=null;
+function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=.8;master.connect(AC.destination)}catch(e){AC=null}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function toneAt(t,f,dur,type,vol){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.03)}
+function tone(f,dur,type='triangle',vol=.18,when=0){if(!S.sound)return;const c=ac();if(!c)return;toneAt(c.currentTime+when,f,dur,type,vol)}
+const SFX={ok(){[523,659,784,1047].forEach((f,i)=>tone(f,.16,'triangle',.2,i*.07))},bad(){tone(220,.3,'sawtooth',.09);tone(155,.42,'sawtooth',.09,.13)},tick(){tone(1250,.05,'square',.05)},beep(h){tone(h?988:660,h?.55:.22,'square',.1)},click(){tone(880,.06,'triangle',.1)},win(){[523,659,784,1047,784,1047,1319].forEach((f,i)=>tone(f,.28,'triangle',.22,i*.13))},power(){[784,988,1175,1568].forEach((f,i)=>tone(f,.12,'square',.08,i*.05))},ice(){tone(1800,.4,'sine',.12);tone(1400,.5,'sine',.1,.08)}};
+const MEL=[72,0,76,0,79,0,76,0,74,0,77,0,81,0,77,0,76,0,79,0,84,0,79,0,77,76,74,0,72,0,0,0];
+const BAS=[48,48,55,55,50,50,53,53,52,52,55,55,53,53,48,48];
+let musT=null,mStep=0,mNext=0;
+const mf=n=>440*Math.pow(2,(n-69)/12);
+function musicOn(){if(!S.music||!S.sound||musT)return;const c=ac();if(!c)return;mNext=c.currentTime+.1;musT=setInterval(()=>{while(mNext<AC.currentTime+.35){const n=MEL[mStep%32];if(n)toneAt(mNext,mf(n),.16,'square',.025);if(mStep%2===0)toneAt(mNext,mf(BAS[(mStep/2)%16]),.2,'triangle',.05);mNext+=.17;mStep++}},70)}
+function musicOff(){clearInterval(musT);musT=null}
+
+/* ---------- sorular ---------- */
+const fmt=n=>n>=10000?String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.'):String(n);
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function mk(k,d,q,a,ds,e){const as=typeof a==='string'?a:fmt(a),o=[];for(const x of ds){const xs=typeof x==='string'?x:(x>0&&Number.isInteger(x)?fmt(x):null);if(xs&&xs!==as&&!o.includes(xs))o.push(xs)}let n=1;while(o.length<3){const xs=fmt(a+n*10);if(!o.includes(xs))o.push(xs);n++}return{k,d,q,a:as,o:o.slice(0,3),e,t:'hesap',gen:1}}
+function gen(k,d){
+  if(k===1){const a=d===1?rnd(101,215):d===2?rnd(101,450):rnd(150,989),b=d===1?rnd(11,13):d===2?rnd(11,32):rnd(21,98),A=a*b,t=Math.floor(b/10),u=b%10;return mk(1,d,`${a} × ${b} = ?`,A,[a*u+a*t,A+100,A-100,A+10,A-10],`${a} × ${u} = ${fmt(a*u)}, ${a} × ${t*10} = ${fmt(a*t*10)}, toplam ${fmt(A)}`)}
+  if(k===2){const pr=[[2,5],[4,25],[5,20],[2,50],[25,4],[5,2]][rnd(0,5)],[p,r]=pr,x=d===1?rnd(2,9):d===2?rnd(6,19):rnd(13,49),A=p*x*r,f=rnd(0,2);const s=f===0?`(${p} × ${x}) × ${r} = ?`:f===1?`${p} × ${x} × ${r} = ?`:`${x} × (${p} × ${r}) = ?`;return mk(2,d,s,A,[p+x+r,p*x+r,A+10,A-10,A*10],`Önce ${p} × ${r} = ${p*r}, sonra ${x} ile çarp`)}
+  if(k===3){if(d===1||Math.random()<.4){const m=d===1?5:[25,50][rnd(0,1)],x=rnd(12,99),W={5:['10','2'],25:['100','4'],50:['100','2']}[m],c=`${x} × ${W[0]} ÷ ${W[1]}`;const ds=shuffle([`${x} × 10 ÷ 2`,`${x} × 100 ÷ 4`,`${x} × 100 ÷ 2`,`${x} × 10 ÷ 5`,`${x} × 10 ÷ 4`].filter(o=>o!==c));return mk(3,d,`${x} × ${m} kısa yoldan nasıl yapılır?`,c,ds,`× ${m} = × ${W[0]} ve ${W[1]}${W[1]==='2'?"'ye":"'e"} böl → ${fmt(x*+W[0])} ÷ ${W[1]} = ${fmt(x*m)}`)}
+    const x=d===2?rnd(12,99):rnd(101,999),c=rnd(2,9),p=d===2?[10,100][rnd(0,1)]:[100,1000][rnd(0,1)],m=c*p,A=x*m;return mk(3,d,`${x} × ${fmt(m)} = ?`,A,[A/10,A*10,(x*c+c)*p,(x*c-c)*p,(x*c+10)*p],`${x} × ${c} = ${fmt(x*c)}, sonra ${String(p).length-1} sıfır ekle → ${fmt(A)}`)}
+  const m=[10,100,1000][d===1?rnd(0,1):rnd(0,2)],x=d===1?rnd(2,99):d===2?rnd(10,999):[rnd(101,999),rnd(11,99)*10][rnd(0,1)],A=x*m;return mk(4,d,`${x} × ${fmt(m)} = ?`,A,[A/10,A*10,A*100,A+m],`${m} ile çarparken sonuna ${String(m).length-1} sıfır ekle → ${fmt(A)}`)
+}
+function topic(q){if(q.k===1)return't1';if(q.k===2)return't2';if(q.k===4)return't4';if(q.k!==3)return't0';const a=String(q.a).match(/× (10|100) ÷ (2|4)$/);if(a)return a[1]==='10'?'t5':a[2]==='4'?'t25':'t50';const m=q.q.match(/×\s*(25|50|5)(?![\d.])/)||q.q.match(/(25|50|5) ile çarp/);if(m)return't'+m[1];return't10'}
+function steps(q){const e=q.e||'',m=e.match(/^(\d{3}) × (\d{2}) = /);if(m){const a=+m[1],b=+m[2],t=Math.floor(b/10),u=b%10;return[`${a} × ${u} = ${fmt(a*u)}`,`${a} × ${t*10} = ${fmt(a*t*10)}`,`${fmt(a*u)} + ${fmt(a*t*10)} = ${fmt(a*b)}`]}return e.split(/,\s*|\s*→\s*/).map(s=>s.trim()).filter(Boolean)}
+const used=new Set();
+const dset=()=>({kolay:[1],orta:[2],zor:[3]})[S.diff]||[1,2,3];
+const basePool=()=>BANK.concat(custom).filter(q=>S.kaz.includes(q.k)&&(q.custom||S.types.includes(q.t)));
+function weights(name){const w={},s=stats[name];if(!S.adapt||!s)return w;for(const tp in s.t){const [c,n]=s.t[tp];if(n>=3&&c/n<.7)w[tp]=c/n<.5?4:2.5}return w}
+function deal(N,np){
+  const need=np*N,ds=dset(),base=basePool(),seen=new Set(),cand=[],cap=Math.max(need*2,need+8);
+  const add=q=>{if(!seen.has(q.q)){seen.add(q.q);cand.push(q)}};
+  const take=(arr,lim)=>{const f=shuffle(arr.filter(q=>!used.has(q.q))),u=shuffle(arr.filter(q=>used.has(q.q)));for(const q of f.concat(u)){if(cand.length>=lim)break;add(q)}};
+  let gk=S.kaz.filter(k=>k<5);
+  const genFill=lim=>{if(!gk.length)return;let g=0;while(cand.length<lim&&g++<800)add(gen(gk[rnd(0,gk.length-1)],ds[rnd(0,ds.length-1)]))};
+  take(base.filter(q=>ds.includes(q.d)),cap);
+  if(S.types.includes('hesap'))genFill(need);
+  take(base.filter(q=>!ds.includes(q.d)),need);
+  genFill(need);
+  if(!cand.length){gk=[1,2,3,4];genFill(need)}
+  const hands=Array.from({length:np},()=>[]),Wt=P.slice(0,np).map(p=>weights(p.name)),kar=ds.length>1;
+  let rem=cand.slice();
+  for(let r=0;r<N;r++){const td=kar?(r<N/3?1:r<2*N/3?2:3):0;
+    for(let i=0;i<np;i++){if(!rem.length)rem=cand.slice();let pl=td?rem.filter(q=>q.d===td):rem;if(!pl.length)pl=rem;
+      const ws=pl.map(q=>Wt[i][topic(q)]||1);let x=Math.random()*ws.reduce((a,b)=>a+b,0),j=0;while(j<pl.length-1&&(x-=ws[j])>0)j++;
+      const q=pl[j];rem.splice(rem.indexOf(q),1);hands[i].push(q)}}
+  hands.flat().forEach(q=>used.add(q.q));
+  return hands.map(h=>h.map(q=>Object.assign({},q,{opts:shuffle([q.a].concat(q.o))})));
+}
+
+/* ---------- 3D ---------- */
+const G3=(()=>{
+  const T=window.THREE;let ok=false,R,sc,cam,grad,sun,hemi,mode='home',t=0,N=10,winner=-2,confT=0,solo=false,theme='',wg=null,snow=null,snowArr=null;
+  const L=40,LZ=[2.3,-2.3],st=[0,1].map(()=>({x:0,tx:0,hop:0,sh:0,spin:0,pop:0,obj:null,body:null,lab:null}));
+  const tiles=[[],[]],pool=[],podium=[];let clouds=[],bobs=[],camP,camL;
+  const TH3={
+    cayir:{sky:['#2fa8ff','#8fd8ff','#dff6ff'],fog:[0xcdeeff,50,170],ground:0x6fd14f,track:0xe8774f,lanes:[0xff9aa2,0x86b7ff],line:0xffffff,hills:[0x58b947,0x4aa83c],hemi:[0xffffff,0x7cc45a,2.1],sun:2.3},
+    kar:{sky:['#5aa9f0','#bfe0ff','#f2f9ff'],fog:[0xe8f3ff,45,160],ground:0xf2f7fc,track:0x5f6f8a,lanes:[0xff8a95,0x7fb0ff],line:0xffffff,hills:[0xffffff,0xe3ecf6],hemi:[0xffffff,0xc9dcf0,2.2],sun:2.0},
+    uzay:{sky:['#05041a','#17123d','#352a6b'],fog:[0x17123d,70,260],ground:0x767a96,track:0x2a2c44,lanes:[0xff4d6d,0x3a86ff],line:0x9bf6ff,hills:[0x5c6080,0x4e5270],hemi:[0xc8ccff,0x3a3a60,1.9],sun:2.2}};
+  const M=c=>grad?new T.MeshToonMaterial({color:c,gradientMap:grad}):new T.MeshToonMaterial({color:c});
+  const SPH=r=>new T.SphereGeometry(r,22,16);
+  function mesh(geo,c,x=0,y=0,z=0){const m=new T.Mesh(geo,typeof c==='number'?M(c):c);m.position.set(x,y,z);m.castShadow=true;return m}
+  function build(type){
+    const a=AV[type]||AV.kedi,c=a.c,g=new T.Group(),robot=type==='robot',astro=type==='astronot',frog=type==='kurbaga',alien=type==='uzayli',panda=type==='panda';
+    const body=robot?mesh(new T.BoxGeometry(1.05,1.05,.85),c.b,0,.8,0):mesh(SPH(.6),c.b,0,.78,0);if(!robot)body.scale.set(1,1.08,.92);g.add(body);
+    if(c.belly){const b=mesh(SPH(.44),c.belly,0,.72,.28);b.scale.set(1,1.12,.62);g.add(b)}
+    const h=new T.Group();h.position.y=1.72;g.add(h);
+    h.add(robot?mesh(new T.BoxGeometry(1,.85,.85),c.h):astro?mesh(SPH(.45),0xffd1a8):mesh(SPH(alien?.6:.56),c.h));
+    const ex=frog?.24:astro?.16:.2,ey=frog?.46:.06,ez=robot?.47:frog?.36:astro?.36:.47;
+    for(const s of [-1,1]){
+      if(frog)h.add(mesh(SPH(.2),c.h,s*.24,.42,.2));
+      if(panda){const pt=mesh(SPH(.16),0x222222,s*.2,.07,.42);pt.scale.set(1,1.3,.55);pt.rotation.z=s*.5;h.add(pt)}
+      if(robot)h.add(mesh(new T.BoxGeometry(.2,.2,.04),0x5ff4ff,s*.2,.08,.48));
+      else if(alien){const e=mesh(SPH(.18),0x101020,s*.23,.1,.44);e.scale.set(.9,1.3,.6);h.add(e);h.add(mesh(SPH(.05),0xffffff,s*.23+.05,.2,.54))}
+      else{h.add(mesh(SPH(astro?.12:.14),0xffffff,s*ex,ey,ez));h.add(mesh(SPH(astro?.065:.075),0x1b1b2f,s*ex,ey+.01,ez+(astro?.085:.1)));h.add(mesh(SPH(.028),0xffffff,s*ex+.03,ey+.05,ez+(astro?.14:.165)))}
+      if(!robot){const ch=mesh(SPH(.08),0xff8fa3,s*(astro?.25:.34),-.12,astro?.36:alien?.47:.41);ch.scale.z=.4;h.add(ch)}
+      const arm=mesh(new T.CapsuleGeometry(.12,.35,4,8),c.a||c.b,s*.63,.85,0);arm.rotation.z=s*.55;g.add(arm);
+      const f=mesh(SPH(.2),c.f||c.b,s*.26,.12,.12);f.scale.set(1,.6,1.4);g.add(f);
+    }
+    if(type==='penguen'){const bk=mesh(new T.ConeGeometry(.1,.3,12),0xff9f1a,0,-.08,.6);bk.rotation.x=Math.PI/2;h.add(bk)}
+    else{const mz={ayi:.6,aslan:.58,ejderha:.62}[type];const mo=mesh(new T.TorusGeometry(.1,.032,8,16,Math.PI),robot?0x5ff4ff:0x3a1d1d,0,-.15,mz||(robot?.48:astro?.43:alien?.58:ez+.03));mo.rotation.z=Math.PI;h.add(mo)}
+    if(type==='kedi'){for(const s of [-1,1]){const e=mesh(new T.ConeGeometry(.19,.36,4),c.h,s*.3,.5,0);e.rotation.z=-s*.3;h.add(e)}const tl=mesh(new T.CapsuleGeometry(.08,.6,4,8),c.b,0,.75,-.62);tl.rotation.x=-.9;g.add(tl)}
+    if(type==='ayi'){for(const s of [-1,1])h.add(mesh(SPH(.17),c.h,s*.38,.42,0));const mz=mesh(SPH(.2),0xe8c39e,0,-.12,.44);mz.scale.z=.6;h.add(mz);h.add(mesh(SPH(.06),0x1b1b2f,0,-.04,.58))}
+    if(type==='tavsan'){for(const s of [-1,1]){const e=mesh(new T.CapsuleGeometry(.12,.6,4,8),c.h,s*.2,.88,0);e.rotation.z=-s*.15;h.add(e);const n=mesh(new T.CapsuleGeometry(.06,.42,4,8),0xffb3c7,s*.2,.88,.08);n.rotation.z=-s*.15;h.add(n)}h.add(mesh(SPH(.05),0xff7aa2,0,-.04,.55))}
+    if(robot){h.add(mesh(new T.BoxGeometry(.82,.5,.04),0x14213d,0,.02,.44));h.add(mesh(new T.CylinderGeometry(.035,.035,.4,8),0x8a97a8,0,.62,0));h.add(mesh(SPH(.11),0xffd23f,0,.86,0));for(const s of [-1,1]){const b=mesh(new T.CylinderGeometry(.13,.13,.12,16),0xffd23f,s*.55,0,0);b.rotation.z=Math.PI/2;h.add(b)}g.add(mesh(new T.BoxGeometry(.6,.42,.05),0xdfe7f0,0,.85,.44));[0x22c07a,0xffd23f,0x2f7dff].forEach((cl,k)=>g.add(mesh(SPH(.06),cl,-.16+k*.16,.85,.48)))}
+    if(astro){const gl=new T.Mesh(SPH(.66),new T.MeshStandardMaterial({color:0xbfe6ff,transparent:true,opacity:.28,roughness:.05,metalness:.2,depthWrite:false}));gl.renderOrder=2;h.add(gl);h.add(mesh(SPH(.09),0xffffff,.3,.32,.5));const rg=mesh(new T.TorusGeometry(.5,.08,10,28),0xb8c2cf,0,-.5,0);rg.rotation.x=Math.PI/2;h.add(rg);h.add(mesh(new T.CylinderGeometry(.03,.03,.3,8),0xb8c2cf,.3,.72,0));h.add(mesh(SPH(.07),0xff7a1a,.3,.9,0));g.add(mesh(new T.BoxGeometry(.75,.85,.38),0xdfe6ee,0,.85,-.55));const bl=mesh(new T.TorusGeometry(.6,.07,8,28),0xff7a1a,0,.62,0);bl.rotation.x=Math.PI/2;bl.scale.set(1,.92,1);g.add(bl);g.add(mesh(new T.BoxGeometry(.24,.16,.04),0xe63946,.25,1.02,.55));g.add(mesh(new T.BoxGeometry(.2,.06,.05),0x2f7dff,-.22,1.02,.55))}
+    if(type==='dino'){[[0,2.32,-.05],[0,1.35,-.52],[0,1.0,-.6],[0,.65,-.58]].forEach(([x,y,z],i)=>{const sp=mesh(new T.ConeGeometry(.13,.32,6),0xffd23f,x,y,z);if(i)sp.rotation.x=-1.1;g.add(sp)});const tl=mesh(new T.ConeGeometry(.25,.8,10),c.b,0,.45,-.85);tl.rotation.x=-Math.PI/2;g.add(tl)}
+    if(type==='penguen'){for(const s of [-1,1]){const w=mesh(SPH(.16),0xffffff,s*.22,.06,.38);w.scale.set(1,1.2,.5);h.add(w)}}
+    if(type==='aslan'){for(let k=0;k<12;k++){const an=k/12*Math.PI*2;h.add(mesh(SPH(.24),0xd9822b,Math.cos(an)*.56,Math.sin(an)*.56,-.14))}for(const s of [-1,1])h.add(mesh(SPH(.13),c.h,s*.36,.44,.05));const mz=mesh(SPH(.2),0xfff1c9,0,-.13,.42);mz.scale.z=.6;h.add(mz);h.add(mesh(SPH(.07),0x5a3a1a,0,-.04,.55));const tl=mesh(new T.CapsuleGeometry(.06,.6,4,8),c.b,0,.7,-.62);tl.rotation.x=-.9;g.add(tl);g.add(mesh(SPH(.12),0xd9822b,0,1.0,-.92))}
+    if(type==='ejderha'){const sn=mesh(SPH(.24),c.h,0,-.12,.4);sn.scale.set(1.1,.8,.8);h.add(sn);for(const s of [-1,1]){const hr=mesh(new T.ConeGeometry(.09,.36,8),0xffd166,s*.25,.56,-.05);hr.rotation.z=-s*.35;h.add(hr);const wm=mesh(new T.ConeGeometry(.45,.9,3),0xffb703,s*.55,1.15,-.45);wm.rotation.z=-s*1.1;wm.scale.z=.25;g.add(wm);h.add(mesh(SPH(.04),0x6a2c00,s*.1,-.06,.58))}[[0,1.35,-.55],[0,1.0,-.62],[0,.65,-.6]].forEach(([x,y,z])=>{const sp=mesh(new T.ConeGeometry(.11,.26,6),0xffd166,x,y,z);sp.rotation.x=-1.1;g.add(sp)});const tl=mesh(new T.ConeGeometry(.22,.9,10),c.b,0,.45,-.9);tl.rotation.x=-Math.PI/2;g.add(tl)}
+    if(alien){for(const s of [-1,1]){const an=mesh(new T.CylinderGeometry(.025,.025,.5,8),0x38a3a5,s*.22,.72,0);an.rotation.z=-s*.3;h.add(an);h.add(mesh(SPH(.09),0xff70a6,s*.33,.96,0))}}
+    if(panda){for(const s of [-1,1])h.add(mesh(SPH(.17),0x222222,s*.38,.42,0));h.add(mesh(SPH(.06),0x222222,0,-.05,.55))}
+    return g;
+  }
+  function canvasTex(w,h,draw){const cv=document.createElement('canvas');cv.width=w;cv.height=h;draw(cv.getContext('2d'),w,h);const tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;return tx}
+  const skyTex=c=>canvasTex(2,256,x=>{const g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,c[0]);g.addColorStop(.6,c[1]);g.addColorStop(1,c[2]);x.fillStyle=g;x.fillRect(0,0,2,256)});
+  function label(text,col){const tx=canvasTex(512,128,(x,w,h)=>{x.fillStyle=col;if(x.roundRect){x.beginPath();x.roundRect(8,14,w-16,h-28,48);x.fill()}else x.fillRect(8,14,w-16,h-28);x.font='800 62px Nunito, sans-serif';x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(text,w/2,h/2+4)});const sp=new T.Sprite(new T.SpriteMaterial({map:tx,depthTest:false}));sp.scale.set(2.6,.65,1);sp.position.y=3.05;sp.renderOrder=9;return sp}
+  function checker(nx,ny){return canvasTex(nx*16,ny*16,x=>{for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){x.fillStyle=(i+j)%2?'#111':'#fff';x.fillRect(i*16,j*16,16,16)}})}
+  function seeded(s){return()=>(s=s*16807%2147483647)/2147483647}
+  function tree(x,z,s,r,snowy){const g=new T.Group();g.position.set(x,0,z);g.scale.setScalar(s);g.add(mesh(new T.CylinderGeometry(.18,.25,1.2,8),0x8b5a2b,0,.6,0));const gc=snowy?[0x1f6f45,0x2a7f52][Math.floor(r()*2)]:[0x2e9e44,0x3dbb4f,0x26883a,0x4fc95a][Math.floor(r()*4)];if(snowy||r()<.5){g.add(mesh(new T.ConeGeometry(1.1,1.8,9),gc,0,1.8,0));g.add(mesh(new T.ConeGeometry(.8,1.4,9),gc,0,2.6,0));if(snowy){g.add(mesh(new T.ConeGeometry(.5,.6,9),0xffffff,0,3.15,0));g.add(mesh(new T.ConeGeometry(1.0,.35,9),0xffffff,0,2.0,0))}}else{g.add(mesh(SPH(1.05),gc,0,2,0));g.add(mesh(SPH(.7),gc,.5,2.6,.2))}wg.add(g)}
+  function snowman(x,z){const g=new T.Group();g.position.set(x,0,z);g.add(mesh(SPH(.9),0xffffff,0,.8,0));g.add(mesh(SPH(.65),0xffffff,0,2,0));g.add(mesh(SPH(.45),0xffffff,0,2.9,0));for(const s of [-1,1])g.add(mesh(SPH(.07),0x1b1b2f,.38,3,s*.15));const n=mesh(new T.ConeGeometry(.08,.45,8),0xff7a1a,.6,2.9,0);n.rotation.z=-Math.PI/2;g.add(n);g.add(mesh(new T.CylinderGeometry(.3,.3,.5,16),0x14213d,0,3.4,0));g.add(mesh(new T.CylinderGeometry(.45,.45,.06,16),0x14213d,0,3.17,0));wg.add(g)}
+  function world(th,name){
+    const r=seeded(11),bc=[0xff4d5e,0x2f7dff,0xffd23f,0x22c07a,0xff6b9a,0x13b4e0];
+    const gr=new T.Mesh(new T.PlaneGeometry(600,600),M(th.ground));gr.rotation.x=-Math.PI/2;gr.receiveShadow=true;wg.add(gr);
+    const len=L+34,cx=-14+len/2;
+    const tr=new T.Mesh(new T.BoxGeometry(len,.1,10.2),M(th.track));tr.position.set(cx,.05,0);tr.receiveShadow=true;wg.add(tr);
+    LZ.forEach((z,i)=>{const ln=new T.Mesh(new T.BoxGeometry(len,.11,3.6),M(th.lanes[i]));ln.position.set(cx,.06,z);ln.receiveShadow=true;wg.add(ln)});
+    for(const z of [0,4.6,-4.6]){const l=new T.Mesh(new T.BoxGeometry(len,.12,.18),M(th.line));l.position.set(cx,.07,z);wg.add(l)}
+    for(const x of [-.8,L]){const s=new T.Mesh(new T.BoxGeometry(.6,.13,9.4),new T.MeshBasicMaterial({map:checker(2,24)}));s.position.set(x,.07,0);wg.add(s)}
+    const ag=new T.Group();ag.position.x=L;
+    for(const z of [5.3,-5.3]){ag.add(mesh(new T.CylinderGeometry(.35,.35,5.4,16),0xffffff,0,2.7,z));ag.add(mesh(new T.CylinderGeometry(.42,.42,.5,16),0xff4d5e,0,5.1,z));ag.add(mesh(new T.CylinderGeometry(.42,.42,.5,16),0x2f7dff,0,1.2,z))}
+    const bt=canvasTex(1024,128,(x,w,h)=>{x.fillStyle='#ffd23f';x.fillRect(0,0,w,h);for(let i=0;i<16;i++)for(let j=0;j<4;j++){x.fillStyle=(i+j)%2?'#14213d':'#fff';x.fillRect(i<8?i*16:w-(16-i)*16,j*32,16,32)}x.font='800 92px Nunito, sans-serif';x.fillStyle='#14213d';x.textAlign='center';x.textBaseline='middle';x.fillText('BİTİŞ',w/2,h/2+6)});
+    const wm=M(0xffffff),bm=new T.MeshBasicMaterial({map:bt});const top=new T.Mesh(new T.BoxGeometry(.6,1.4,11.4),[bm,bm,wm,wm,wm,wm]);top.position.y=5.6;top.castShadow=true;ag.add(top);wg.add(ag);
+    for(let i=0;i<8;i++){const h=new T.Mesh(SPH(1),M(th.hills[i%2]));h.scale.set(30+r()*25,9+r()*8,22);h.position.set(-40+i*22,-2,(i%2?1:-1)*(70+r()*20));wg.add(h)}
+    if(name==='uzay'){
+      const n=1400,pa=new Float32Array(n*3);for(let i=0;i<n;i++){const u=r()*Math.PI*2,v=r()*.9+.05,R2=230;pa[i*3]=Math.cos(u)*Math.sin(v*Math.PI/2)*R2+20;pa[i*3+1]=Math.cos(v*Math.PI/2)*R2*.8+5;pa[i*3+2]=Math.sin(u)*Math.sin(v*Math.PI/2)*R2}
+      const sg=new T.BufferGeometry();sg.setAttribute('position',new T.BufferAttribute(pa,3));wg.add(new T.Points(sg,new T.PointsMaterial({color:0xffffff,size:2,sizeAttenuation:false,fog:false})));
+      const pl=mesh(SPH(14),0xff9f68,L+90,48,-150);pl.material.fog=false;wg.add(pl);const rg=mesh(new T.TorusGeometry(22,1.4,8,60),0xffd6a5,L+90,48,-150);rg.rotation.x=1.25;rg.material.fog=false;wg.add(rg);
+      const p2=mesh(SPH(7),0x4cc9f0,-30,40,130);p2.material.fog=false;wg.add(p2);
+      const cc=[0x9bf6ff,0xff70a6,0xffd670,0x70d6ff,0xb8f2a0];
+      for(let i=0;i<70;i++){const sd=i%2?1:-1,x=-24+r()*(L+70),z=sd*(8.5+r()*30);if(r()<.55){const cr=mesh(new T.OctahedronGeometry(.8+r()*.9),cc[i%5],x,1.2,z);cr.scale.y=1.8;cr.rotation.y=r()*3;wg.add(cr)}else{const rk=mesh(new T.DodecahedronGeometry(.6+r()*1.3),0x5f6380,x,.3,z);rk.rotation.set(r()*3,r()*3,0);wg.add(rk)}}
+      for(let i=0;i<30;i++){const sd=i%2?1:-1,cr=new T.Mesh(new T.CylinderGeometry(1+r()*2.5,1.4+r()*2.5,.06,24),M(0x5f6380));cr.position.set(-24+r()*(L+70),.03,sd*(7+r()*35));wg.add(cr)}
+      for(let i=0;i<10;i++){const o=mesh(SPH(.4),cc[i%5],L-3+Math.floor(i/2)*1.1,3.4+r()*1.4,(i%2?1:-1)*(6.3+r()));o.userData.p=r()*6;bobs.push(o);wg.add(o)}
+      for(let x=4;x<L;x+=8)for(const z of [6,-6]){wg.add(mesh(new T.CylinderGeometry(.06,.06,2.4,6),0x9bf6ff,x,1.2,z));wg.add(mesh(SPH(.22),cc[(x/8|0)%5],x,2.5,z))}
+    }else{
+      const snowy=name==='kar';
+      for(let i=0;i<90;i++){const sd=i%2?1:-1;tree(-24+r()*(L+70),sd*(8.5+r()*30),.8+r()*.9,r,snowy)}
+      for(let i=0;i<12;i++){const g=new T.Group();for(let j=0;j<4;j++)g.add(mesh(SPH(1.2+r()*.8),0xffffff,j*1.6,r()*.6,r()*1.2));g.position.set(-30+r()*(L+80),16+r()*10,(r()-.5)*90);g.userData.v=.4+r()*.6;clouds.push(g);wg.add(g)}
+      for(let i=0;i<12;i++){const g=new T.Group(),sd=i%2?1:-1;g.add(mesh(SPH(.45),bc[i%6],0,0,0));const str=new T.Mesh(new T.CylinderGeometry(.01,.01,2.2,4),new T.MeshBasicMaterial({color:0x666666}));str.position.y=-1.4;g.add(str);g.position.set(L-3+Math.floor(i/2)*1.1,3.2+r()*1.5,sd*(6.2+r()*1.2));g.userData.p=r()*6;bobs.push(g);wg.add(g)}
+      for(let x=4;x<L;x+=8)for(const z of [6,-6]){wg.add(mesh(new T.CylinderGeometry(.06,.06,2.4,6),0xffffff,x,1.2,z));const f=mesh(new T.PlaneGeometry(.9,.55),new T.MeshToonMaterial({color:bc[(x/8|0)%6],side:T.DoubleSide,gradientMap:grad}),x+.45,2.1,z);f.rotation.y=Math.PI/2;wg.add(f)}
+      if(snowy){
+        [[6,8],[18,-9],[30,9.5],[-6,-8.5],[L+6,9],[L+8,-10]].forEach(([x,z])=>snowman(x,z));
+        const n=800;snowArr=new Float32Array(n*3);for(let i=0;i<n;i++){snowArr[i*3]=(r()-.5)*90;snowArr[i*3+1]=r()*30;snowArr[i*3+2]=(r()-.5)*70}
+        const sg=new T.BufferGeometry();sg.setAttribute('position',new T.BufferAttribute(snowArr,3));snow=new T.Points(sg,new T.PointsMaterial({color:0xffffff,size:.28}));wg.add(snow);
+      }
+    }
+  }
+  function setTheme(name){if(!ok||!TH3[name]||name===theme)return;theme=name;const th=TH3[name];if(wg)sc.remove(wg);clouds=[];bobs=[];snow=null;snowArr=null;wg=new T.Group();sc.add(wg);sc.background=skyTex(th.sky);sc.fog=new T.Fog(th.fog[0],th.fog[1],th.fog[2]);hemi.color.set(th.hemi[0]);hemi.groundColor.set(th.hemi[1]);hemi.intensity=th.hemi[2];sun.intensity=th.sun;world(th,name)}
+  function burst(x,z,n,y=1.6,spr=1){let k=0;for(const p of pool){if(k>=n)break;if(p.m.visible)continue;p.m.position.set(x+(Math.random()-.5)*spr,y,z+(Math.random()-.5)*spr);p.v.set((Math.random()-.5)*6*spr,3+Math.random()*5,(Math.random()-.5)*6*spr);p.life=1.8;p.m.visible=true;k++}}
+  function init(cv,th){
+    if(!T)return false;
+    try{
+      R=new T.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+      grad=new T.DataTexture(new Uint8Array([120,195,255]),3,1,T.RedFormat);grad.minFilter=grad.magFilter=T.NearestFilter;grad.needsUpdate=true;
+      sc=new T.Scene();cam=new T.PerspectiveCamera(46,1,.1,600);
+      hemi=new T.HemisphereLight(0xffffff,0x7cc45a,2.1);sc.add(hemi);
+      sun=new T.DirectionalLight(0xfff2d8,2.3);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);const sh=sun.shadow.camera;sh.left=-18;sh.right=18;sh.top=18;sh.bottom=-18;sh.near=1;sh.far=90;sc.add(sun);sc.add(sun.target);
+      ok=true;setTheme(th);
+      for(let p=0;p<2;p++){const m=mesh(new T.CylinderGeometry(1.1,1.2,1,24),p?0xc0c8d4:0xffd23f,L+3,-.6,LZ[p]);m.visible=false;podium.push(m);sc.add(m)}
+      const PG=new T.BoxGeometry(.14,.14,.04),PM=[0xff4d5e,0x2f7dff,0xffd23f,0x22c07a,0xff6b9a,0x13b4e0].map(c=>new T.MeshBasicMaterial({color:c}));
+      for(let i=0;i<200;i++){const m=new T.Mesh(PG,PM[i%6]);m.visible=false;sc.add(m);pool.push({m,v:new T.Vector3(),life:0})}
+      camP=new T.Vector3(9,3.4,0);camL=new T.Vector3(0,1.4,0);
+    }catch(e){console.warn('3D kapalı',e);ok=false}
+    return ok;
+  }
+  function thumbs(){const out={};if(!T)return out;try{const cv=document.createElement('canvas');cv.width=cv.height=220;const r=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:true});const s=new T.Scene();s.add(new T.HemisphereLight(0xffffff,0x8899aa,2.3));const d=new T.DirectionalLight(0xffffff,2);d.position.set(3,5,6);s.add(d);const c=new T.PerspectiveCamera(34,1,.1,50);c.position.set(0,1.7,5);c.lookAt(0,1.3,0);for(const ty of AVK){const g=build(ty);g.rotation.y=-.35;s.add(g);r.render(s,c);out[ty]=cv.toDataURL();s.remove(g)}r.dispose()}catch(e){console.warn(e)}return out}
+  const lc=p=>p?'#2f7dff':'#ff4d5e';
+  function setAvatar(p,type,name){if(!ok)return;const s=st[p];if(s.obj)sc.remove(s.obj);const g=new T.Group();s.body=build(type);s.body.rotation.y=Math.PI/2;g.add(s.body);s.lab=label(name,lc(p));g.add(s.lab);g.position.set(s.x,0,LZ[p]);g.visible=!(solo&&p===1);sc.add(g);s.obj=g;s.pop=1}
+  function setName(p,name){if(!ok||!st[p].obj)return;st[p].obj.remove(st[p].lab);st[p].lab=label(name,lc(p));st[p].obj.add(st[p].lab)}
+  function setSolo(b){solo=b;if(ok&&st[1].obj)st[1].obj.visible=!b}
+  function reset(n){if(!ok)return;N=n;winner=-2;podium.forEach(m=>m.visible=false);for(let p=0;p<2;p++){const s=st[p];s.x=s.tx=0;s.sh=s.hop=s.spin=0;for(const m of tiles[p])sc.remove(m);tiles[p]=[];if(solo&&p===1)continue;for(let i=1;i<=n;i++){const m=new T.Mesh(new T.CylinderGeometry(.6,.6,.06,20),M(0xffffff));m.position.set(i*L/n,.15,LZ[p]);m.receiveShadow=true;sc.add(m);tiles[p].push(m)}}}
+  function hop(p,k){if(!ok)return;const s=st[p];s.tx=k/N*L;s.hop=1;const tl=tiles[p][k-1];if(tl)tl.material.color.set(p?0x2f7dff:0xff4d5e);burst(s.tx,LZ[p],22,1.4)}
+  function setMode(m,w){mode=m;if(!ok)return;if(m==='home'||m==='select'){for(const s of st){s.x=s.tx=0}podium.forEach(x=>x.visible=false)}if(m==='result'){winner=w;confT=4;st.forEach(s=>{s.x=s.tx=L+3});podium.forEach((x,p)=>{x.visible=!(solo&&p===1);x.position.y=(w===-1||w===p)?.5:.1})}}
+  function frame(dt){
+    if(!ok)return;t+=dt;
+    for(let p=0;p<2;p++){const s=st[p];if(!s.obj)continue;
+      const mv=Math.abs(s.tx-s.x)>.05;s.x+=(s.tx-s.x)*Math.min(1,dt*2.6);
+      let y=mode==='result'?(podium[p].position.y+.5):0;
+      if(s.hop>0){s.hop=Math.max(0,s.hop-dt*1.4);y+=Math.sin(Math.PI*(1-s.hop))*1.2}
+      if(mode==='result'&&(winner===p||winner===-1))y+=Math.abs(Math.sin(t*5+p*1.3))*1.1;
+      y+=mv?Math.abs(Math.sin(t*12))*.18:Math.sin(t*3+p)*.04;
+      s.sh=Math.max(0,s.sh-dt*1.4);s.pop=Math.max(0,s.pop-dt*3);if(s.spin>0)s.spin=Math.max(0,s.spin-dt*1.2);
+      s.obj.position.set(s.x,y,LZ[p]+Math.sin(t*48)*.16*s.sh);s.obj.scale.setScalar(1+Math.sin(s.pop*Math.PI)*.25);
+      s.body.rotation.y=Math.PI/2+(s.spin>0?(1-s.spin)*Math.PI*2:0);s.body.rotation.x=s.sh*Math.sin(t*30)*.35+(mode==='result'&&winner>=0&&winner!==p?.25:0)}
+    const lead=solo?st[0].x:Math.max(st[0].x,st[1].x),gap=solo?0:Math.abs(st[0].x-st[1].x);
+    let tp,tl;
+    if(mode==='home'){tp=[8.2+Math.sin(t*.3)*1.4,3.1,Math.sin(t*.22)*3];tl=[0,1.5,0]}
+    else if(mode==='select'){tp=[6.8,2.7,solo?1.6:0];tl=[0,1.6,solo?1.6:0]}
+    else if(mode==='result'){tp=[L+11,3.8,Math.sin(t*.4)*2];tl=[L+3,2.2,solo?1.6:0]}
+    else{tp=[lead+8.5+gap*.25,4.2+gap*.08,solo?1.2:0];tl=[lead-1.5-gap*.4,1.2,solo?1.4:0]}
+    const k=Math.min(1,dt*2.2);camP.lerp(new T.Vector3(...tp),k);camL.lerp(new T.Vector3(...tl),k);cam.position.copy(camP);cam.lookAt(camL);
+    sun.position.set(camL.x+12,26,14);sun.target.position.set(camL.x,0,0);
+    for(const c of clouds){c.position.x+=c.userData.v*dt;if(c.position.x>L+60)c.position.x=-40}
+    for(const b of bobs)b.position.y+=Math.sin(t*1.6+b.userData.p)*.004;
+    if(snow){for(let i=1;i<snowArr.length;i+=3){snowArr[i]-=dt*2.2;if(snowArr[i]<0)snowArr[i]+=30}snow.geometry.attributes.position.needsUpdate=true;snow.position.x=camL.x}
+    if(mode==='result'&&confT>0){confT-=dt;if(Math.random()<dt*6)burst(L+3+(Math.random()-.5)*6,(Math.random()-.5)*8,14,6,2)}
+    for(const p of pool){if(!p.m.visible)continue;p.v.y-=9.8*dt;p.m.position.addScaledVector(p.v,dt);p.m.rotation.x+=dt*8;p.m.rotation.y+=dt*6;p.life-=dt;if(p.life<=0||p.m.position.y<0)p.m.visible=false}
+    R.render(sc,cam);
+  }
+  function resize(w,h){if(!ok||!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w/h<1.2?66:46;cam.updateProjectionMatrix()}
+  return{init,thumbs,setAvatar,setName,setSolo,setTheme,reset,hop,setMode,frame,resize,sad:p=>{if(ok)st[p].sh=1},cheer:p=>{if(ok)st[p].spin=1},get ok(){return ok},kill(){ok=false;document.body.classList.add('no3d')}};
+})();
+
+/* ---------- avatar görselleri ---------- */
+let TH={};
+function flatThumb(a){const c=document.createElement('canvas');c.width=c.height=160;const x=c.getContext('2d'),rr=(X,Y,W,H,R,col)=>{x.fillStyle=col;x.beginPath();x.roundRect?x.roundRect(X,Y,W,H,R):x.rect(X,Y,W,H);x.fill()},circ=(X,Y,R,col)=>{x.fillStyle=col;x.beginPath();x.arc(X,Y,R,0,7);x.fill()};
+  if(a===AV.robot){x.fillStyle='#ffd23f';x.fillRect(77,8,6,22);circ(80,10,9,'#ffd23f');rr(18,62,14,26,6,'#ffd23f');rr(128,62,14,26,6,'#ffd23f');rr(28,28,104,96,18,'#dfe7f0');rr(40,50,80,46,12,'#14213d');x.fillStyle='#5ff4ff';x.fillRect(54,62,16,16);x.fillRect(90,62,16,16);x.fillRect(66,84,28,5);rr(44,128,72,26,8,'#e63946');return c.toDataURL()}
+  if(a===AV.astronot){rr(36,118,88,40,14,'#f4f6f9');x.fillStyle='#ff7a1a';x.fillRect(36,132,88,8);circ(80,78,40,'#ffd1a8');circ(66,74,10,'#fff');circ(94,74,10,'#fff');circ(67,76,5,'#1b1b2f');circ(95,76,5,'#1b1b2f');x.lineWidth=4;x.strokeStyle='#3a1d1d';x.beginPath();x.arc(80,90,10,.2,Math.PI-.2);x.stroke();x.fillStyle='#bfe6ff55';x.strokeStyle='#b8c2cf';x.lineWidth=8;x.beginPath();x.arc(80,78,58,0,7);x.fill();x.stroke();circ(108,48,9,'#ffffffcc');return c.toDataURL()}
+  const h='#'+a.c.b.toString(16).padStart(6,'0');
+  if(a===AV.aslan)for(let k=0;k<12;k++){const an=k/12*Math.PI*2;circ(80+Math.cos(an)*58,88+Math.sin(an)*58,20,'#d9822b')}
+  if(a===AV.panda||a===AV.ayi){circ(36,40,18,a===AV.panda?'#222':h);circ(124,40,18,a===AV.panda?'#222':h)}
+  if(a===AV.kedi){x.fillStyle=h;x.beginPath();x.moveTo(30,60);x.lineTo(40,10);x.lineTo(70,40);x.fill();x.beginPath();x.moveTo(130,60);x.lineTo(120,10);x.lineTo(90,40);x.fill()}
+  if(a===AV.tavsan){rr(52,0,20,60,10,'#f4eef1');rr(88,0,20,60,10,'#f4eef1')}
+  if(a===AV.uzayli){x.strokeStyle='#38a3a5';x.lineWidth=5;x.beginPath();x.moveTo(60,40);x.lineTo(46,8);x.moveTo(100,40);x.lineTo(114,8);x.stroke();circ(46,8,8,'#ff70a6');circ(114,8,8,'#ff70a6')}
+  if(a===AV.ejderha){x.fillStyle='#ffd166';x.beginPath();x.moveTo(44,44);x.lineTo(40,6);x.lineTo(64,34);x.fill();x.beginPath();x.moveTo(116,44);x.lineTo(120,6);x.lineTo(96,34);x.fill()}
+  circ(80,88,60,h);
+  if(a===AV.panda){circ(60,80,17,'#222');circ(100,80,17,'#222')}
+  if(a===AV.uzayli){x.fillStyle='#101020';x.beginPath();x.ellipse(58,82,15,21,0,0,7);x.ellipse(102,82,15,21,0,0,7);x.fill()}
+  else{circ(60,78,14,'#fff');circ(100,78,14,'#fff');circ(62,80,7,'#1b1b2f');circ(102,80,7,'#1b1b2f')}
+  x.lineWidth=5;x.strokeStyle='#1b1b2f';x.beginPath();x.arc(80,104,14,.2,Math.PI-.2);x.stroke();return c.toDataURL()}
+
+/* ---------- oyun durumu ---------- */
+const P=[0,1].map(i=>({name:'Oyuncu '+(i+1),av:i?'robot':'kedi',ready:false,qs:[],i:0,correct:0,wrong:0,pts:0,streak:0,left:0,el:0,locked:true,done:false,log:[],time:0,pw:null,frz:0,hinted:false}));
+const sv=load('cy_players',null);if(sv)sv.forEach((x,i)=>{if(x&&AV[x.av])P[i].av=x.av});
+let running=false,paused=false,N=10,gid=0,screen='home',MODE='duel',winnerIdx=-2;
+const NP=()=>MODE==='solo'?1:2,SOLO=()=>MODE==='solo';
+const pickTheme=()=>S.theme==='rastgele'?['cayir','kar','uzay'][rnd(0,2)]:S.theme;
+function show(id){screen=id;document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));document.body.classList.toggle('split',['sel','game','res'].includes(id));document.body.classList.toggle('solo',SOLO()&&id!=='home'&&id!=='setup');G3.setSolo(SOLO()&&id!=='home'&&id!=='setup');G3.setMode(id==='sel'?'select':id==='res'?'result':id==='game'?'game':'home',winnerIdx);if(id==='home')renderSum()}
+function renderSum(){$('sum').innerHTML=[DIFF[S.diff].split(' ')[0],S.count+' soru',S.time+' sn',PISTS[S.theme]+' pisti'].concat(roster.length?[roster.length+' öğrenci']:[]).map(t=>`<span class="chip">${esc(t)}</span>`).join('');$('bSnd').textContent=S.sound?'Ses açık':'Ses kapalı'}
+
+/* seçim ekranı */
+let lockNames=false;
+function renderSel(i){const p=P[i];$('avs'+i).innerHTML=AVK.map(k=>`<button class="avb${p.av===k?' sel':''}" data-p="${i}" data-a="${k}"><img src="${TH[k]}" alt="">${esc(AV[k].n)}</button>`).join('');$('side'+i).classList.toggle('rd',p.ready);$('l'+i).querySelector('img').src=TH[p.av];$('r'+i).textContent=p.ready?'HAZIR!':'HAZIRIM';$('n'+i).value=p.name}
+function enterSel(){lockNames=MODE==='tour'||MODE==='team';P.forEach((p,i)=>{p.ready=false;$('n'+i).disabled=lockNames;$('pk'+i).hidden=lockNames||!roster.length;renderSel(i)});$('side0').querySelector('h2').textContent=SOLO()?'Alıştırma':MODE==='team'?TM.names[0]:'1. Oyuncu';$('side1').querySelector('h2').textContent=MODE==='team'?TM.names[1]:'2. Oyuncu';winnerIdx=-2;G3.setTheme(pickTheme());show('sel');P.forEach((p,i)=>G3.setAvatar(i,p.av,p.name))}
+function onAv(e){const b=e.target.closest('.avb');if(!b)return;const i=+b.dataset.p;if(P[i].ready)return;P[i].av=b.dataset.a;SFX.click();renderSel(i);G3.setAvatar(i,P[i].av,P[i].name)}
+function onReady(i){P[i].ready=!P[i].ready;SFX.beep(P[i].ready);renderSel(i);const act=P.slice(0,NP());if(act.every(p=>p.ready)){save('cy_players',P.map(p=>({av:p.av})));setTimeout(()=>{if(screen==='sel'&&P.slice(0,NP()).every(p=>p.ready))startGame()},450)}}
+let pickFor=0;
+function openNames(i){pickFor=i;$('namesT').textContent=(i+1)+'. oyuncu: ismini seç';const other=SOLO()?'':P[1-i].name;$('ngrid').innerHTML=roster.map(n=>`<button class="nm${n===other?' off':''}" data-n="${esc(n)}">${esc(n)}</button>`).join('');$('names').classList.add('on')}
+
+/* oyun */
+function paneHTML(i){return `<header class="ph"><img class="pav" src="${TH[P[i].av]}" alt=""><div><span class="pname"></span><span class="pcount"></span></div><span class="streak"></span><button class="pw"></button><button class="hint">İpucu</button><span class="pscore">★ 0</span></header><div class="timer"><i></i><span></span></div><div class="qcard"><div class="qtag"></div><div class="qtext">Hazır ol…</div><div class="qhint"></div></div><div class="opts">${[0,1,2,3].map(k=>`<button class="opt o${k}" data-p="${i}" data-k="${k}"><b>${'ABCD'[k]}</b><span></span></button>`).join('')}</div><div class="fb"></div>`}
+function pq(i,sel){return $('pane'+i).querySelector(sel)}
+function hud(i){const p=P[i];pq(i,'.pname').textContent=p.name;pq(i,'.pcount').textContent=`Soru ${Math.min(p.i+1,N)} / ${N} · ${p.correct} doğru`;pq(i,'.pscore').textContent='★ '+p.pts;const ln=$('l'+i);ln.querySelector('i').style.width=(p.correct/N*100)+'%';ln.querySelector('img').style.left=`calc(${p.correct/N*100}% * .94 + 3%)`}
+function renderQ(i){const p=P[i],q=p.qs[p.i];p.hinted=false;hud(i);pq(i,'.qtag').textContent=`${KAZ[q.k]?KAZ[q.k][0]:''} · ${DN[q.d]||''}`;const qt=pq(i,'.qtext');qt.textContent=q.q;qt.classList.toggle('long',q.q.length>30);pq(i,'.qhint').textContent='';pq(i,'.opts').querySelectorAll('.opt').forEach((b,k)=>{b.className='opt o'+k;b.querySelector('span').textContent=q.opts[k];b.classList.toggle('sm',q.opts.some(o=>o.length>9))});pq(i,'.fb').className='fb';pq(i,'.hint').disabled=false;updTimer(i)}
+function updTimer(i){const p=P[i],tm=pq(i,'.timer');if(!tm)return;tm.querySelector('i').style.transform=`scaleX(${Math.min(1,Math.max(0,p.left/S.time))})`;tm.querySelector('span').textContent=Math.ceil(p.left)+' sn';tm.classList.toggle('low',p.left<=5)}
+function startGame(){
+  gid++;const g=gid;N=S.count;const np=NP(),hands=deal(N,np);
+  P.forEach((p,i)=>{Object.assign(p,{qs:hands[i]||[],i:0,correct:0,wrong:0,pts:0,streak:0,left:S.time,el:0,locked:true,done:i>=np,log:[],time:0,pw:null,frz:0,hinted:false});$('pane'+i).classList.remove('frozen')});
+  winnerIdx=-2;G3.setSolo(SOLO());G3.reset(N);
+  for(let i=0;i<np;i++){$('pane'+i).innerHTML=paneHTML(i);hud(i);updTimer(i);$('l'+i).querySelector('img').src=TH[P[i].av]}
+  show('game');P.forEach((p,i)=>G3.setAvatar(i,p.av,p.name));
+  running=false;paused=false;
+  const cd=$('cd'),seq=['3','2','1','BAŞLA!'];let n=0;
+  const stepf=()=>{if(g!==gid)return;cd.textContent=seq[n];cd.classList.remove('go');void cd.offsetWidth;cd.classList.add('go');SFX.beep(n===3);n++;if(n<4)setTimeout(stepf,900);else setTimeout(()=>{if(g!==gid)return;running=true;for(let i=0;i<np;i++){P[i].left=S.time;P[i].locked=false;renderQ(i)}musicOn()},500)};
+  stepf();
+}
+function grantPower(i){const p=P[i];p.pw=['zaman','dondur','yari'][rnd(0,2)];const b=pq(i,'.pw');b.textContent=PW[p.pw];b.classList.remove('on');void b.offsetWidth;b.classList.add('on');SFX.power()}
+function usePower(i){const p=P[i];if(!p.pw||!running||paused||p.done)return;const k=p.pw;if(k==='yari'&&p.locked)return;p.pw=null;pq(i,'.pw').classList.remove('on');SFX.power();
+  if(k==='zaman'){p.left+=5;updTimer(i);flash(i,'+5 saniye!')}
+  else if(k==='dondur'){const o=1-i;if(!P[o].done){P[o].frz=3;$('pane'+o).classList.add('frozen');SFX.ice()}flash(i,'Rakip donduruldu!')}
+  else{const q=p.qs[p.i],wr=[0,1,2,3].filter(x=>q.opts[x]!==q.a);shuffle(wr).slice(0,2).forEach(x=>pq(i,'.opts').children[x].classList.add('gone'))}}
+function flash(i,txt){const fb=pq(i,'.fb');if(P[i].locked)return;fb.textContent=txt;fb.className='fb ok on';setTimeout(()=>{if(!P[i].locked)fb.className='fb'},900)}
+function useHint(i){const p=P[i];if(!running||p.locked||p.hinted)return;const st=steps(p.qs[p.i]);p.hinted=true;pq(i,'.hint').disabled=true;pq(i,'.qhint').textContent=st.length?'İpucu: '+st[0]:'Bu soruda ipucu yok, dikkatle oku.';SFX.click()}
+function answer(i,choice){
+  const p=P[i];if(!running||paused||p.locked||p.done||p.frz>0)return;p.locked=true;
+  const solo=SOLO(),q=p.qs[p.i],ok=choice===q.a,g=gid,showA=solo||S.showAns;p.time+=p.el;p.el=0;p.log.push({q,choice,ok});
+  [...pq(i,'.opts').querySelectorAll('.opt')].forEach((b,k)=>{const v=q.opts[k];if(v===q.a&&(ok||showA))b.classList.add('right');else if(v===choice)b.classList.add('wrong');else b.classList.add('dim')});
+  const fb=pq(i,'.fb');
+  if(ok){p.correct++;p.streak++;const gain=solo?(p.hinted?50:100):100+Math.round(50*p.left/S.time);p.pts+=gain;SFX.ok();G3.hop(i,p.correct);
+    const st=pq(i,'.streak');if(p.streak>=3){st.textContent=p.streak+' doğru üst üste!';st.classList.remove('on');void st.offsetWidth;st.classList.add('on');G3.cheer(i)}else st.classList.remove('on');
+    if(!solo&&S.power&&p.streak%3===0&&!p.pw)grantPower(i);
+    fb.innerHTML=`${['Harika!','Süper!','Doğru!','Müthiş!','Aferin!'][rnd(0,4)]} <span style="color:#f59e0b">+${gain}</span>`;fb.className='fb ok on';
+    setTimeout(()=>{if(g===gid)next(i)},1100)}
+  else{p.wrong++;p.streak=0;pq(i,'.streak').classList.remove('on');SFX.bad();G3.sad(i);
+    const st=showA?steps(q):[];
+    fb.innerHTML=`<div>${choice===null?'Süre doldu!':'Olmadı!'}</div>`+(showA?`<small>Doğru cevap: <b>${esc(q.a)}</b></small>`+(st.length?`<ol class="steps">${st.map((s,k)=>`<li style="animation-delay:${(.4+k*.75).toFixed(2)}s">${esc(s)}</li>`).join('')}</ol>`:''):'')+(solo?'<button class="ib dark fbgo">Devam</button>':'');
+    fb.className='fb no on'+(st.length?' wide':'')+(solo?' act':'');
+    if(!solo)setTimeout(()=>{if(g===gid)next(i)},showA?1900+st.length*750:1200)}
+  hud(i);
+}
+function next(i){const p=P[i];if(p.done)return;p.i++;if(p.i>=N){p.done=true;p.locked=true;hud(i);pq(i,'.qcard').remove();pq(i,'.opts').remove();pq(i,'.timer').style.visibility='hidden';pq(i,'.fb').insertAdjacentHTML('beforebegin',`<div class="donebox"><strong>Bitirdin!</strong><span>${p.correct} / ${N} doğru</span><span>${SOLO()||P[1-i].done?'':'Arkadaşını bekliyoruz…'}</span></div>`);pq(i,'.fb').className='fb';if(P.slice(0,NP()).every(x=>x.done)){const g=gid;setTimeout(()=>{if(g===gid)finish()},1000)}}else{p.left=S.time;p.el=0;p.locked=false;renderQ(i)}}
+function record(w){if(!roster.length)return;for(let i=0;i<NP();i++){const p=P[i];if(!roster.includes(p.name))continue;const s=stats[p.name]||(stats[p.name]={g:0,w:0,t:{}});s.g++;if(!SOLO()&&w===i)s.w++;for(const l of p.log){const tp=topic(l.q),a=s.t[tp]||(s.t[tp]=[0,0]);a[1]++;if(l.ok)a[0]++}s.last=Date.now()}save('cy_stats',stats)}
+function finish(){
+  running=false;musicOff();const [a,b]=P,solo=SOLO();
+  const w=solo?0:a.correct!==b.correct?(a.correct>b.correct?0:1):a.pts!==b.pts?(a.pts>b.pts?0:1):-1;
+  winnerIdx=w;record(w);show('res');SFX.win();
+  if(solo){$('winTxt').textContent=`Alıştırma bitti: ${a.correct} / ${N} doğru`;$('winSub').textContent=a.correct===N?'Hepsi doğru, harikasın!':a.correct>=N*.7?'Çok iyi gidiyorsun! Yanlışlarına aşağıdan bakabilirsin.':'Aşağıdaki sorulara birlikte tekrar bakalım.'}
+  else{$('winTxt').textContent=w<0?'Berabere!':P[w].name+' kazandı!';$('winSub').textContent=w<0?(MODE==='tour'?'Turnuvada kazanan çıkmalı, bir maç daha!':'İkiniz de aynı puanı aldınız. Tebrikler!'):a.correct===b.correct?'Doğru sayıları eşit, daha hızlı cevaplayan kazandı.':MODE==='team'?'Puanlar takımlara eklendi.':'Tebrikler!'}
+  for(let i=0;i<NP();i++){const p=P[i],wr=p.log.filter(x=>!x.ok);$('rc'+i).innerHTML=`<div class="rhead"><img src="${TH[p.av]}" alt=""><b>${esc(p.name)}</b>${!solo&&(w===i||w<0)?'<span class="crown">★ Şampiyon</span>':''}</div><div class="stats"><div><strong>${p.correct}/${N}</strong><span>doğru</span></div><div><strong>${p.pts}</strong><span>puan</span></div><div><strong>${(p.time/N).toFixed(1)} sn</strong><span>soru başına</span></div></div><div class="wl">${wr.length?'<div><b>Tekrar bakalım:</b></div>'+wr.map(x=>`<div>${esc(x.q.q)} → <em>${esc(x.q.a)}</em> · <s>${x.choice===null?'süre doldu':esc(x.choice)}</s></div>`).join(''):'<div><b>Hiç yanlış yok, mükemmel!</b></div>'}</div>`}
+  const B=(id,t,c)=>`<button id="${id}" class="${c||'ib'}">${t}</button>`;
+  $('rbtns').innerHTML=MODE==='duel'?B('bAgain','Rövanş','big')+B('bNew','Yeni oyuncular')+B('bHome','Ana menü'):solo?B('bAgain','Yeniden çalış','big')+B('bHome','Ana menü'):MODE==='tour'?(w<0?B('bAgain','Tekrar oyna','big'):B('bBackT','Turnuva tablosuna dön','big'))+B('bHome','Ana menü'):B('bBackT','Takım tablosuna dön','big')+B('bHome','Ana menü');
+}
+function gameTick(dt){if(!running||paused)return;const solo=SOLO();for(let i=0;i<NP();i++){const p=P[i];if(p.frz>0){p.frz-=dt;if(p.frz<=0){p.frz=0;$('pane'+i).classList.remove('frozen')}}if(p.done||p.locked)continue;p.el+=dt;if(solo)continue;const pr=Math.ceil(p.left);p.left-=dt;const nw=Math.ceil(p.left);if(nw!==pr&&nw<=5&&nw>0)SFX.tick();if(p.left<=0){p.left=0;updTimer(i);p.frz=0;$('pane'+i).classList.remove('frozen');answer(i,null)}else updTimer(i)}}
+function quit(){gid++;running=false;paused=false;musicOff();$('pause').classList.remove('on');if(MODE==='tour'||MODE==='team')openSetup();else show('home')}
+
+/* ---------- turnuva ---------- */
+let TR=load('cy_tour',null),TM=load('cy_team',null),tSel=new Set();
+const saveTR=()=>save('cy_tour',TR),saveTM=()=>save('cy_team',TM);
+function mkBracket(names){let size=2;while(size<names.length)size*=2;const sl=shuffle(names.slice()),byes=size-names.length,r0=[];let k=0;for(let m=0;m<size/2;m++)r0.push(m<byes?{a:sl[k++],b:null,w:null}:{a:sl[k++],b:sl[k++],w:null});shuffle(r0);const rounds=[r0];for(let len=size/4;len>=1;len/=2)rounds.push(Array.from({length:len},()=>({a:null,b:null,w:null})));TR={rounds};propagate();saveTR()}
+function propagate(){const R=TR.rounds;for(let r=0;r<R.length;r++)R[r].forEach((m,j)=>{if(m.w==null&&r===0&&m.a&&!m.b)m.w=m.a;if(m.w!=null&&r+1<R.length){const nm=R[r+1][j>>1];if(j%2)nm.b=m.w;else nm.a=m.w}})}
+function nextMatch(){for(let r=0;r<TR.rounds.length;r++)for(let j=0;j<TR.rounds[r].length;j++){const m=TR.rounds[r][j];if(m.a&&m.b&&m.w==null)return[r,j]}return null}
+const champ=()=>{const R=TR.rounds;return R[R.length-1][0].w};
+function rName(r){const n=TR.rounds.length-r;return n===1?'Final':n===2?'Yarı final':n===3?'Çeyrek final':(r+1)+'. tur'}
+function renderTourSetup(){const names=[...new Set(roster.concat([...tSel]))];$('setbox').innerHTML=`<h2>Turnuva</h2><p class="lead">Katılacak öğrencilere dokunun (en az 3). Eşleşmeler rastgele yapılır; kazanan bir üst tura çıkar.</p>${TR&&!champ()?'<div class="pool warn">Devam eden bir turnuva var. <button class="ib dark" id="tCont">Kaldığı yerden devam et</button></div>':''}<div class="ngrid" id="tsel">${names.map(n=>`<button class="nm${tSel.has(n)?' on':''}" data-n="${esc(n)}">${esc(n)}</button>`).join('')||'<p class="lead">Sınıf listesi boş. Öğretmen panelindeki “Sınıfım” sekmesinden ekleyebilir ya da aşağıya isim yazabilirsiniz.</p>'}</div><div class="filters"><input id="tAddN" maxlength="14" placeholder="İsim ekle"><button class="ib" id="tAddB">Ekle</button><button class="ib" id="tAll">Hepsini seç</button><span class="lead">${tSel.size} öğrenci seçili</span></div><div class="rbtns"><button class="big" id="tGo">Turnuvayı başlat</button><button class="ib" id="sHome">Ana menü</button></div>`}
+function renderBracket(){const R=TR.rounds,nm=nextMatch(),ch=champ();$('setbox').innerHTML=`<h2>${ch?'Turnuva şampiyonu: '+esc(ch):'Turnuva tablosu'}</h2>${ch?'<p class="lead">Tebrikler! Yeni bir turnuva başlatabilirsiniz.</p>':''}<div class="brk">${R.map((rd,r)=>`<div class="rnd"><h4>${rName(r)}</h4>${rd.map((m,j)=>{const cur=nm&&nm[0]===r&&nm[1]===j;const pl=x=>x==null?'<span class="tbd">—</span>':`<span class="${m.w===x?'w':m.w!=null?'l':''}">${esc(x)}</span>`;return `<div class="mt${cur?' cur':''}">${pl(m.a)}${r===0&&!m.b&&m.a?'<span class="tbd">bay geçti</span>':pl(m.b)}</div>`}).join('')}</div>`).join('')}</div><div class="rbtns">${nm?`<button class="big" id="tPlay">Sıradaki maç: ${esc(R[nm[0]][nm[1]].a)} – ${esc(R[nm[0]][nm[1]].b)}</button>`:''}<button class="ib" id="tNew">${ch?'Yeni turnuva':'Turnuvayı iptal et'}</button><button class="ib" id="sHome">Ana menü</button></div>`;if(ch&&G3.ok)G3.setMode('result',0)}
+/* ---------- takım ---------- */
+function renderTeamSetup(){const t=TM&&TM.setup||{names:['Kırmızı Takım','Mavi Takım'],m:[[],[]],rounds:0};$('setbox').innerHTML=`<h2>Takım yarışı</h2><p class="lead">Her turda iki takımdan birer öğrenci yarışır; doğru sayıları takım puanına eklenir.</p>${TM&&TM.round<TM.rounds?'<div class="pool warn">Devam eden bir takım yarışı var. <button class="ib dark" id="mCont">Kaldığı yerden devam et</button></div>':''}<div class="teams">${[0,1].map(i=>`<div class="tcol t${i}"><input id="tmN${i}" maxlength="20" value="${esc(t.names[i])}"><textarea id="tmM${i}" rows="8" placeholder="Her satıra bir öğrenci">${esc(t.m[i].join('\n'))}</textarea></div>`).join('')}</div><div class="filters">${roster.length?'<button class="ib" id="tmSplit">Sınıf listesini rastgele ikiye böl</button>':''}<span class="lead">Tur sayısı:</span><div class="step"><button id="tmRm">−</button><output id="tmR">${t.rounds||'Otomatik'}</output><button id="tmRp">+</button></div></div><div class="rbtns"><button class="big" id="tmGo">Yarışı başlat</button><button class="ib" id="sHome">Ana menü</button></div>`;tmRounds=t.rounds||0}
+let tmRounds=0;
+function readTeamForm(){const names=[0,1].map(i=>$('tmN'+i).value.trim()||['Kırmızı Takım','Mavi Takım'][i]),m=[0,1].map(i=>$('tmM'+i).value.split('\n').map(s=>s.trim().slice(0,14)).filter(Boolean));return{names,m,rounds:tmRounds}}
+function renderTeamBoard(){const t=TM,done=t.round>=t.rounds,ld=t.score[0]===t.score[1]?-1:t.score[0]>t.score[1]?0:1;const pair=done?null:[t.m[0][t.round%t.m[0].length],t.m[1][t.round%t.m[1].length]];$('setbox').innerHTML=`<h2>${done?(ld<0?'Takım yarışı berabere bitti!':esc(t.names[ld])+' kazandı!'):'Takım yarışı · Tur '+(t.round+1)+' / '+t.rounds}</h2><div class="tboard">${[0,1].map(i=>`<div class="tsc t${i}${done&&ld===i?' win':''}"><span>${esc(t.names[i])}</span><strong>${t.score[i]}</strong><small>doğru cevap</small></div>`).join('')}</div>${pair?`<p class="lead center">Sıradaki tur: <b>${esc(pair[0])}</b> – <b>${esc(pair[1])}</b></p>`:''}<div class="hist">${t.hist.map((h,k)=>`<div>${k+1}. tur: ${esc(h[0])} ${h[2]} – ${h[3]} ${esc(h[1])}</div>`).reverse().join('')}</div><div class="rbtns">${pair?'<button class="big" id="tmPlay">Turu başlat</button>':''}<button class="ib" id="tmNew">${done?'Yeni takım yarışı':'Yarışı bitir'}</button><button class="ib" id="sHome">Ana menü</button></div>`;if(done&&G3.ok)G3.setMode('result',ld)}
+function openSetup(){show('setup');if(MODE==='tour'){if(TR&&nextMatch()||TR&&champ()&&tourShow)renderBracket();else renderTourSetup()}else{if(TM&&teamShow)renderTeamBoard();else renderTeamSetup()}}
+let tourShow=false,teamShow=false;
+function onSetup(e){const b=e.target.closest('button');if(!b)return;const id=b.id;SFX.click();
+  if(id==='sHome'){tourShow=teamShow=false;MODE='duel';show('home');return}
+  if(b.classList.contains('nm')&&b.closest('#tsel')){const n=b.dataset.n;if(tSel.has(n))tSel.delete(n);else tSel.add(n);renderTourSetup();return}
+  if(id==='tAddB'){const v=$('tAddN').value.trim().slice(0,14);if(v){tSel.add(v)}renderTourSetup();return}
+  if(id==='tAll'){[...new Set(roster.concat([...tSel]))].forEach(n=>tSel.add(n));renderTourSetup();return}
+  if(id==='tGo'){if(tSel.size<3){b.textContent='En az 3 öğrenci seçin';return}mkBracket([...tSel]);tourShow=true;renderBracket();return}
+  if(id==='tCont'){tourShow=true;renderBracket();return}
+  if(id==='tNew'){TR=null;saveTR();tourShow=false;renderTourSetup();return}
+  if(id==='tPlay'){const [r,j]=nextMatch(),m=TR.rounds[r][j];TR.cur=[r,j];P[0].name=m.a;P[1].name=m.b;enterSel();return}
+  if(id==='tmSplit'){const sl=shuffle(roster.slice());$('tmM0').value=sl.filter((_,k)=>k%2===0).join('\n');$('tmM1').value=sl.filter((_,k)=>k%2===1).join('\n');return}
+  if(id==='tmRm'||id==='tmRp'){tmRounds=Math.max(0,Math.min(40,tmRounds+(id==='tmRp'?1:-1)));$('tmR').textContent=tmRounds||'Otomatik';return}
+  if(id==='tmGo'){const f=readTeamForm();if(!f.m[0].length||!f.m[1].length){b.textContent='Her takıma en az 1 öğrenci yazın';return}TM={setup:f,names:f.names,m:f.m,score:[0,0],round:0,rounds:f.rounds||Math.max(f.m[0].length,f.m[1].length),hist:[]};saveTM();teamShow=true;renderTeamBoard();return}
+  if(id==='mCont'){teamShow=true;renderTeamBoard();return}
+  if(id==='tmNew'){const s=TM&&TM.setup;TM=s?{setup:s}:null;saveTM();teamShow=false;renderTeamSetup();return}
+  if(id==='tmPlay'){P[0].name=TM.m[0][TM.round%TM.m[0].length];P[1].name=TM.m[1][TM.round%TM.m[1].length];enterSel();return}
+}
+function backToMode(){if(MODE==='tour'){const w=winnerIdx;if(TR&&TR.cur&&w>=0){const [r,j]=TR.cur;TR.rounds[r][j].w=w===0?TR.rounds[r][j].a:TR.rounds[r][j].b;TR.cur=null;propagate();saveTR()}tourShow=true}else if(MODE==='team'){TM.score[0]+=P[0].correct;TM.score[1]+=P[1].correct;TM.hist.push([P[0].name,P[1].name,P[0].correct,P[1].correct]);TM.round++;saveTM();teamShow=true}openSetup()}
+
+/* ---------- öğretmen paneli ---------- */
+let pinBuf='';
+function openPin(){pinBuf='';drawDots();$('pin').classList.add('on')}
+function drawDots(){$('dots').querySelectorAll('i').forEach((d,k)=>d.classList.toggle('f',k<pinBuf.length))}
+function pinKey(k){if(k==='⌫')pinBuf=pinBuf.slice(0,-1);else if(pinBuf.length<4)pinBuf+=k;SFX.click();drawDots();if(pinBuf.length===4){if(pinBuf===S.pin){$('pin').classList.remove('on');openTeach()}else{const d=$('dots');d.classList.remove('bad');void d.offsetWidth;d.classList.add('bad');SFX.bad();setTimeout(()=>{pinBuf='';drawDots()},400)}}}
+function seg(id,items,isOn,onTap){const el=$(id);el.innerHTML=items.map(([v,t])=>`<button data-v="${esc(v)}" class="${isOn(v)?'on':''}">${esc(t)}</button>`).join('');el.onclick=e=>{const b=e.target.closest('button');if(!b)return;onTap(b.dataset.v);renderSet()}}
+function toggleIn(arr,v){const i=arr.indexOf(v);if(i>=0){if(arr.length>1)arr.splice(i,1)}else arr.push(v);arr.sort()}
+function renderSet(){
+  seg('sDiff',Object.entries(DIFF),v=>S.diff===v,v=>S.diff=v);
+  seg('sKaz',Object.entries(KAZ).map(([k,[c,n]])=>[k,(+k<5?c+' · ':'')+n]),v=>S.kaz.includes(+v),v=>toggleIn(S.kaz,+v));
+  seg('sTypes',Object.entries(TYPES),v=>S.types.includes(v),v=>toggleIn(S.types,v));
+  seg('sAns',[['1','Doğru cevabı ve çözüm adımlarını göster'],['0','Gösterme']],v=>S.showAns===(v==='1'),v=>S.showAns=v==='1');
+  seg('sPist',Object.entries(PISTS),v=>S.theme===v,v=>{S.theme=v;G3.setTheme(pickTheme())});
+  seg('sPow',[['1','Açık (3 doğru üst üste = ödül)'],['0','Kapalı']],v=>S.power===(v==='1'),v=>S.power=v==='1');
+  seg('sAdapt',[['1','Açık'],['0','Kapalı']],v=>S.adapt===(v==='1'),v=>S.adapt=v==='1');
+  seg('sSnd',[['s','Ses efektleri'],['m','Müzik']],v=>v==='s'?S.sound:S.music,v=>{if(v==='s')S.sound=!S.sound;else S.music=!S.music});
+  $('oCount').textContent=S.count;$('oTime').textContent=S.time+' sn';
+  const ds=dset(),n=basePool().filter(q=>ds.includes(q.d)).length,need=2*S.count,pl=$('pool');
+  pl.className='pool'+(n<need?' warn':'');
+  pl.textContent=n>=need?`Bu ayarlarla ${n} hazır soru uygun. Her oyunda iki oyuncuya ${need} farklı soru dağıtılır.`:`Bu ayarlarla ${n} hazır soru var, oyun için ${need} gerekiyor. Eksik kalanlar seçili kazanımlardan otomatik üretilir.`;
+  saveS();
+}
+function renderBank(){const fk=+$('fK').value,fd=+$('fD').value,fs=$('fS').value.trim().toLocaleLowerCase('tr');const rows=BANK.concat(custom).filter(q=>(!fk||q.k===fk)&&(!fd||q.d===fd)&&(!fs||(q.q+' '+q.a+' '+(TYPES[q.t]||'')).toLocaleLowerCase('tr').includes(fs)));$('fN').textContent=rows.length+' soru';$('bankT').innerHTML=rows.map((q,i)=>`<tr><td class="n">${i+1}</td><td class="n">${KAZ[q.k]?KAZ[q.k][0]:''}</td><td class="n">${DN[q.d]||''}</td><td>${esc(q.q)}${q.custom?' <small style="color:#2f7dff">(sizin)</small>':''}</td><td class="a">${esc(q.a)}</td><td class="n">${q.o.map(esc).join(' · ')}</td></tr>`).join('')}
+function renderCust(){$('custT').innerHTML=custom.length?custom.map((q,i)=>`<tr><td>${esc(q.q)}</td><td class="a">${esc(q.a)}</td><td class="n">${KAZ[q.k]?KAZ[q.k][0]:''}</td><td><button class="del" data-i="${i}">Sil</button></td></tr>`).join(''):'<tr><td colspan="4" style="color:#64748b">Henüz kendi sorunuz yok.</td></tr>'}
+function pct(c,n){return n?Math.round(c/n*100):null}
+function repRows(){return Object.keys(stats).sort((a,b)=>a.localeCompare(b,'tr')).map(n=>{const s=stats[n];let C=0,Nn=0,weak=null,wv=1;for(const tp in s.t){const [c,k]=s.t[tp];C+=c;Nn+=k;if(k>=3&&c/k<.7&&c/k<wv){wv=c/k;weak=tp}}return{n,s,C,Nn,weak}})}
+function renderRep(){const rows=repRows(),tps=Object.keys(TOP);$('repN').textContent=rows.length?rows.length+' öğrencinin kaydı var':'Henüz kayıt yok. Sınıf listesindeki isimlerle oynanan oyunlar burada görünür.';$('repT').innerHTML=`<thead><tr><th>Öğrenci</th><th>Oyun</th><th>Galibiyet</th><th>Toplam</th>${tps.map(t=>`<th>${TOP[t]}</th>`).join('')}<th>Zorlandığı konu</th></tr></thead><tbody>${rows.map(r=>{const tot=pct(r.C,r.Nn);return `<tr><td><b>${esc(r.n)}</b></td><td class="n">${r.s.g}</td><td class="n">${r.s.w}</td><td class="pc ${cls(tot)}">${tot==null?'—':tot+'%'}</td>${tps.map(t=>{const v=r.s.t[t],p=v?pct(v[0],v[1]):null;return `<td class="pc ${cls(p)}">${p==null?'—':p+'%<small>'+v[0]+'/'+v[1]+'</small>'}</td>`}).join('')}<td>${r.weak?TOP[r.weak]:'—'}</td></tr>`}).join('')}</tbody>`}
+const cls=p=>p==null?'':p>=80?'g':p>=50?'m':'b';
+function repTSV(){const tps=Object.keys(TOP);return[['Öğrenci','Oyun','Galibiyet','Toplam %'].concat(tps.map(t=>TOP[t]+' %'),['Zorlandığı konu']).join('\t')].concat(repRows().map(r=>[r.n,r.s.g,r.s.w,pct(r.C,r.Nn)??''].concat(tps.map(t=>{const v=r.s.t[t];return v?pct(v[0],v[1]):''}),[r.weak?TOP[r.weak]:'']).join('\t'))).join('\n')}
+function parseBulk(txt){let ok=0;const bad=[];txt.split(/\r?\n/).forEach((line,k)=>{if(!line.trim())return;const c=line.split(/\t|;/).map(s=>s.trim().replace(/^"|"$/g,''));if(k===0&&/soru/i.test(c[0])&&c.length>2)return;const [q,a,w1,w2,w3,kz,zr]=c;const o=[w1,w2,w3];if(!q||!a||o.some(x=>!x)||o.includes(a)||new Set(o).size<3){bad.push(k+1);return}const kk=[1,2,3,4,5].includes(+kz)?+kz:5,dd=[1,2,3].includes(+zr)?+zr:2;custom.push({k:kk,d:dd,q:q.slice(0,140),a:a.slice(0,40),o:o.map(x=>x.slice(0,40)),e:'',t:'hesap',custom:1});if(!S.kaz.includes(kk))S.kaz.push(kk);ok++});save('cy_custom',custom);saveS();renderCust();renderBank();renderSet();$('bMsg').textContent=`${ok} soru eklendi.`+(bad.length?` Okunamayan satırlar: ${bad.slice(0,15).join(', ')}${bad.length>15?'…':''}`:'')}
+function openTeach(){renderSet();renderBank();renderCust();renderRep();$('rosterIn').value=roster.join('\n');$('rosterMsg').textContent=roster.length?roster.length+' öğrenci kayıtlı':'';$('pinIn').value=S.pin;$('pinMsg').textContent='';$('teach').classList.add('on')}
+
+/* ---------- olaylar ---------- */
+$('bPlay').onclick=()=>{ac();SFX.click();MODE='duel';P.forEach((p,i)=>{if(!roster.includes(p.name))p.name='Oyuncu '+(i+1)});enterSel()};
+$('mSolo').onclick=()=>{ac();SFX.click();MODE='solo';if(!roster.includes(P[0].name))P[0].name='Oyuncu 1';enterSel()};
+$('mTour').onclick=()=>{ac();SFX.click();MODE='tour';openSetup()};
+$('mTeam').onclick=()=>{ac();SFX.click();MODE='team';openSetup()};
+$('setbox').addEventListener('click',onSetup);
+$('bBack').onclick=()=>{if(MODE==='tour'||MODE==='team')openSetup();else show('home')};
+$('bTeach').onclick=openPin;
+$('bSnd').onclick=()=>{S.sound=!S.sound;saveS();renderSum();if(S.sound)SFX.click()};
+$('bFull').onclick=()=>{try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
+['avs0','avs1'].forEach(id=>$(id).addEventListener('pointerdown',onAv));
+[0,1].forEach(i=>{
+  $('r'+i).addEventListener('pointerdown',e=>{e.preventDefault();onReady(i)});
+  $('pk'+i).onclick=()=>openNames(i);
+  $('n'+i).addEventListener('input',e=>{P[i].name=e.target.value.trim()||'Oyuncu '+(i+1);G3.setName(i,P[i].name)});
+  $('pane'+i).addEventListener('pointerdown',e=>{const p=P[i];if(e.target.closest('.fbgo')){e.preventDefault();if(p.locked&&!p.done)next(i);return}if(e.target.closest('.pw')){e.preventDefault();usePower(i);return}if(e.target.closest('.hint')){e.preventDefault();useHint(i);return}const b=e.target.closest('.opt');if(!b||b.classList.contains('gone'))return;e.preventDefault();if(!p.qs[p.i])return;answer(i,p.qs[p.i].opts[+b.dataset.k])})});
+$('ngrid').onclick=e=>{const b=e.target.closest('.nm');if(!b||b.classList.contains('off'))return;P[pickFor].name=b.dataset.n;renderSel(pickFor);G3.setName(pickFor,P[pickFor].name);$('names').classList.remove('on')};
+$('namesX').onclick=()=>$('names').classList.remove('on');
+$('bPause').onclick=()=>{if(!running)return;paused=true;musicOff();$('pause').classList.add('on')};
+$('bResume').onclick=()=>{paused=false;$('pause').classList.remove('on');musicOn()};
+$('bQuit').onclick=quit;
+$('rbtns').onclick=e=>{const b=e.target.closest('button');if(!b)return;SFX.click();if(b.id==='bAgain')startGame();else if(b.id==='bNew')enterSel();else if(b.id==='bHome'){MODE='duel';show('home')}else if(b.id==='bBackT')backToMode()};
+$('keys').innerHTML=['1','2','3','4','5','6','7','8','9','C','0','⌫'].map(k=>`<button data-k="${k}">${k}</button>`).join('');
+$('keys').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.k==='C'){pinBuf='';drawDots()}else pinKey(b.dataset.k)};
+$('pinX').onclick=()=>$('pin').classList.remove('on');
+const TABS=['tSet','tClass','tRep','tBank','tAdd'];
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));TABS.forEach(id=>$(id).hidden=id!==b.dataset.t);if(b.dataset.t==='tRep')renderRep()});
+document.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{const k=b.dataset.st,d=+b.dataset.d;S[k]=k==='count'?Math.min(25,Math.max(3,S[k]+d)):Math.min(120,Math.max(5,S[k]+d));renderSet()});
+$('pinIn').oninput=e=>{const v=e.target.value.replace(/\D/g,'').slice(0,4);e.target.value=v;if(v.length===4){S.pin=v;saveS();$('pinMsg').textContent='Şifre kaydedildi'}else $('pinMsg').textContent='4 rakam girin'};
+$('rosterSave').onclick=()=>{roster=[...new Set($('rosterIn').value.split('\n').map(s=>s.trim().slice(0,14)).filter(Boolean))];save('cy_roster',roster);$('rosterIn').value=roster.join('\n');$('rosterMsg').textContent=roster.length+' öğrenci kaydedildi';renderSum()};
+$('repCopy').onclick=()=>{const t=repTSV();$('repTxt').value=t;const done=()=>{$('repMsg').textContent='Kopyalandı. Excel veya Google E-Tablolar’a yapıştırabilirsiniz.'};try{navigator.clipboard.writeText(t).then(done).catch(()=>{$('repTxt').hidden=false;$('repTxt').select();$('repMsg').textContent='Otomatik kopyalanamadı; aşağıdaki metni seçip kopyalayın.'})}catch(e){$('repTxt').hidden=false}};
+$('repReset').onclick=e=>{const b=e.target;if(b.dataset.sure){stats={};save('cy_stats',stats);renderRep();b.textContent='Raporu sıfırla';delete b.dataset.sure;$('repMsg').textContent='Rapor sıfırlandı.'}else{b.dataset.sure=1;b.textContent='Emin misiniz? Tekrar basın'}};
+$('fK').innerHTML='<option value="0">Tüm kazanımlar</option>'+Object.entries(KAZ).map(([k,[c,n]])=>`<option value="${k}">${c} · ${esc(n)}</option>`).join('');
+$('aK').innerHTML=Object.entries(KAZ).map(([k,[c,n]])=>`<option value="${k}"${k==='5'?' selected':''}>${+k<5?c:n}</option>`).join('');
+['fK','fD','fS'].forEach(id=>$(id).addEventListener('input',renderBank));
+$('aSave').onclick=()=>{const v=id=>$(id).value.trim();const q=v('aQ'),a=v('aA'),o=[v('aW1'),v('aW2'),v('aW3')];if(!q||!a||o.some(x=>!x)){$('aMsg').textContent='Soru, doğru cevap ve 3 yanlış şık gerekli.';return}if(o.includes(a)||new Set(o).size<3){$('aMsg').textContent='Şıklar birbirinden farklı olmalı.';return}const kk=+$('aK').value;custom.push({k:kk,d:+$('aD').value,q,a,o,e:'',t:'hesap',custom:1});if(!S.kaz.includes(kk))S.kaz.push(kk);save('cy_custom',custom);['aQ','aA','aW1','aW2','aW3'].forEach(id=>$(id).value='');$('aMsg').textContent='Eklendi. Toplam kendi sorunuz: '+custom.length;renderCust();renderBank();renderSet()};
+$('bAdd').onclick=()=>parseBulk($('bulkIn').value);
+$('bFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('bulkIn').value=String(r.result);parseBulk(String(r.result))};r.readAsText(f,'utf-8')};
+$('custT').onclick=e=>{const b=e.target.closest('.del');if(!b)return;custom.splice(+b.dataset.i,1);save('cy_custom',custom);renderCust();renderBank();renderSet()};
+$('custClear').onclick=e=>{const b=e.target;if(b.dataset.sure){custom=[];save('cy_custom',custom);renderCust();renderBank();renderSet();b.textContent='Hepsini sil';delete b.dataset.sure}else{b.dataset.sure=1;b.textContent='Emin misiniz? Tekrar basın'}};
+$('tClose').onclick=()=>{saveS();$('teach').classList.remove('on');renderSum()};
+document.addEventListener('keydown',e=>{if(screen!=='game'||e.target.tagName==='INPUT')return;const m={'1':[0,0],'2':[0,1],'3':[0,2],'4':[0,3],'7':[1,0],'8':[1,1],'9':[1,2],'0':[1,3]}[e.key];if(m){const p=P[m[0]];if(m[0]<NP()&&p.qs[p.i])answer(m[0],p.qs[p.i].opts[m[1]])}if(e.key==='Enter')for(let i=0;i<NP();i++)if(P[i].locked&&!P[i].done&&SOLO())next(i)});
+document.addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea,.mbody'))e.preventDefault()});
+
+/* ---------- başlat ---------- */
+const has3d=G3.init($('c'),pickTheme());
+if(!has3d)document.body.classList.add('no3d');
+TH=G3.thumbs();AVK.forEach(k=>{if(!TH[k])TH[k]=flatThumb(AV[k])});
+const ro=new ResizeObserver(()=>{const s=$('stage');G3.resize(s.clientWidth,s.clientHeight)});ro.observe($('stage'));
+P.forEach((p,i)=>G3.setAvatar(i,p.av,p.name));
+renderSum();show('home');
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;gameTick(dt);if(G3.ok){try{G3.frame(dt)}catch(e){console.warn(e);G3.kill()}}requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+setTimeout(()=>$('load').classList.add('off'),300);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>P.forEach((p,i)=>G3.setName(i,p.name)));
+}
+</script>
+</body>
+</html>
