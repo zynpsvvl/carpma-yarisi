@@ -245,6 +245,130 @@ body.solo .rcards{grid-template-columns:minmax(0,1fr);max-width:900px;width:100%
 @keyframes stepin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes glow{from{box-shadow:0 0 0 0 #ffd23f99}to{box-shadow:0 0 0 8px #ffd23f00}}
 @media (max-width:700px){.teams,.tboard{grid-template-columns:minmax(0,1fr)}.ph .pav{display:none}.avs{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))}.row{grid-template-columns:minmax(0,1fr)}.form{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:minmax(0,1fr)}}
+/* telefon: dikey */
+@media (max-width:760px) and (orientation:portrait){
+body.split #stage{height:22%}
+.half{top:22%}
+#sel,#game{flex-direction:column}
+.mid{width:100%;height:46px;flex-direction:row;padding:4px 10px;gap:16px}
+.vs{font-size:22px}
+.round{width:40px;height:40px;min-height:40px;font-size:16px}
+.pane{padding:8px 10px;gap:6px;grid-template-rows:auto auto minmax(0,.9fr) minmax(0,1.5fr)}
+.ph{gap:8px}
+.ph .pav{display:block;width:34px;height:34px}
+.pname{font-size:19px}
+.pcount{font-size:13px}
+.pscore{font-size:18px;padding:3px 10px}
+.streak,.pw,.hint{font-size:13px;padding:4px 10px}
+.timer{height:14px}
+.timer span{font-size:11px;right:8px}
+.qcard{padding:16px 10px 6px;border-radius:16px}
+.qtag{font-size:11px;top:4px;left:10px}
+.qtext{font-size:clamp(22px,8vw,34px)}
+.qtext.long{font-size:clamp(16px,4.8vw,21px)}
+.qhint{font-size:14px}
+.opts{gap:8px}
+.opt{font-size:clamp(20px,7.4vw,32px);border-radius:14px;border-bottom-width:5px;padding:2px 6px}
+.opt.sm{font-size:clamp(14px,4.4vw,19px)}
+.opt b{display:none}
+.fb{font-size:24px;padding:10px 18px}
+.fb small{font-size:15px}
+.steps{font-size:15px}
+.fb.wide{top:58%;width:94%}
+.donebox strong{font-size:34px}
+.donebox span{font-size:16px}
+.pane.frozen::after{font-size:30px}
+.side{padding:8px 10px;gap:6px}
+.side h2{font-size:20px}
+.side input{font-size:18px;padding:4px 10px}
+.nrow .pick{font-size:14px;padding:6px 10px;min-height:38px}
+.avs{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:5px}
+.avb{border-width:3px;border-radius:12px;padding:2px}
+.avb span{display:none}
+.ready{font-size:22px;padding:8px;border-bottom-width:5px;border-radius:14px}
+.resbox{padding:10px 12px;gap:8px}
+.resbox h2{font-size:28px}
+.resbox p{font-size:14px}
+.rcards{grid-template-columns:minmax(0,1fr);gap:8px}
+.rc{padding:8px 10px;gap:6px;border-radius:16px}
+.rhead img{width:40px;height:40px}
+.rhead b{font-size:20px}
+.rhead .crown{font-size:13px}
+.stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.stats strong{font-size:20px}
+.stats span{font-size:12px}
+.wl{font-size:13px}
+.rbtns{gap:8px}
+.rbtns .big{font-size:22px}
+#home{padding:12px}
+.hero{padding:18px;border-radius:22px;max-width:100%;width:100%}
+h1{font-size:54px}
+.sub{font-size:15px}
+.big{font-size:36px}
+.topbtns{top:10px;right:10px;gap:6px}
+.topbtns .ib{font-size:14px;padding:8px 10px;min-height:40px}
+#bar2d{width:92vw;padding:6px 10px;top:8px;gap:4px}
+.lane{height:18px}
+.mhead h3{font-size:22px;width:100%}
+.tab{font-size:14px;padding:8px 10px;min-height:40px}
+.mbody{padding:6px 14px 16px}
+#setup{padding:10px}
+}
+/* telefon: yatay */
+@media (max-height:520px) and (orientation:landscape){
+body.split #stage{height:26%}
+.half{top:26%}
+.mid{width:46px}
+.vs{display:none}
+.round{width:36px;height:36px;min-height:36px;font-size:14px}
+.pane{padding:6px 8px;gap:4px;grid-template-rows:auto auto minmax(0,1fr) minmax(0,1.4fr)}
+.pav,.qtag{display:none}
+.pname{font-size:16px}
+.pcount{font-size:12px}
+.pscore{font-size:15px;padding:2px 8px}
+.streak,.pw,.hint{font-size:12px;padding:3px 8px}
+.timer{height:10px}
+.timer span{display:none}
+.qcard{padding:4px 8px;border-radius:14px}
+.qtext{font-size:clamp(18px,3vw,28px)}
+.qtext.long{font-size:clamp(15px,2.5vw,23px)}
+.opts{gap:5px}
+.opt{font-size:clamp(17px,2.8vw,26px);border-bottom-width:4px;border-radius:12px;padding:2px 6px}
+.opt.sm{font-size:clamp(13px,2.1vw,19px)}
+.opt b{display:none}
+.fb{font-size:20px;padding:8px 14px}
+.fb small,.steps{font-size:13px}
+.fb.wide{top:55%}
+.donebox strong{font-size:28px}
+.donebox span{font-size:14px}
+.side{padding:6px 8px;gap:4px}
+.side h2{display:none}
+.side input{font-size:16px;padding:2px 8px}
+.nrow .pick{font-size:13px;padding:4px 8px;min-height:32px}
+.avb{border-width:3px;border-radius:10px;padding:1px}
+.avb span{display:none}
+.ready{font-size:18px;padding:4px;border-bottom-width:4px;border-radius:12px}
+.resbox{padding:6px 10px;gap:4px}
+.resbox h2{font-size:22px}
+.resbox p{font-size:12px}
+.rc{padding:6px 8px;gap:4px}
+.rhead img{width:32px;height:32px}
+.rhead b{font-size:17px}
+.stats strong{font-size:17px}
+.stats span{font-size:11px}
+.wl{font-size:12px}
+.rbtns .big{font-size:20px}
+#home{padding:10px}
+.hero{padding:12px 16px}
+h1{font-size:40px}
+.sub{font-size:13px;margin:.4em 0 .8em}
+.big{font-size:28px}
+.modes{margin-top:.6em}
+.chips{display:none}
+.topbtns .ib{font-size:13px;padding:6px 10px;min-height:36px}
+#bar2d{top:4px;padding:4px 10px;gap:3px}
+.lane{height:12px}
+}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -596,7 +720,7 @@ function renderSum(){$('sum').innerHTML=[DIFF[S.diff].split(' ')[0],S.count+' so
 
 /* seçim ekranı */
 let lockNames=false;
-function renderSel(i){const p=P[i];$('avs'+i).innerHTML=AVK.map(k=>`<button class="avb${p.av===k?' sel':''}" data-p="${i}" data-a="${k}"><img src="${TH[k]}" alt="">${esc(AV[k].n)}</button>`).join('');$('side'+i).classList.toggle('rd',p.ready);$('l'+i).querySelector('img').src=TH[p.av];$('r'+i).textContent=p.ready?'HAZIR!':'HAZIRIM';$('n'+i).value=p.name}
+function renderSel(i){const p=P[i];$('avs'+i).innerHTML=AVK.map(k=>`<button class="avb${p.av===k?' sel':''}" data-p="${i}" data-a="${k}"><img src="${TH[k]}" alt=""><span>${esc(AV[k].n)}</span></button>`).join('');$('side'+i).classList.toggle('rd',p.ready);$('l'+i).querySelector('img').src=TH[p.av];$('r'+i).textContent=p.ready?'HAZIR!':'HAZIRIM';$('n'+i).value=p.name}
 function enterSel(){lockNames=MODE==='tour'||MODE==='team';P.forEach((p,i)=>{p.ready=false;$('n'+i).disabled=lockNames;$('pk'+i).hidden=lockNames||!roster.length;renderSel(i)});$('side0').querySelector('h2').textContent=SOLO()?'Alıştırma':MODE==='team'?TM.names[0]:'1. Oyuncu';$('side1').querySelector('h2').textContent=MODE==='team'?TM.names[1]:'2. Oyuncu';winnerIdx=-2;G3.setTheme(pickTheme());show('sel');P.forEach((p,i)=>G3.setAvatar(i,p.av,p.name))}
 function onAv(e){const b=e.target.closest('.avb');if(!b)return;const i=+b.dataset.p;if(P[i].ready)return;P[i].av=b.dataset.a;SFX.click();renderSel(i);G3.setAvatar(i,P[i].av,P[i].name)}
 function onReady(i){P[i].ready=!P[i].ready;SFX.beep(P[i].ready);renderSel(i);const act=P.slice(0,NP());if(act.every(p=>p.ready)){save('cy_players',P.map(p=>({av:p.av})));setTimeout(()=>{if(screen==='sel'&&P.slice(0,NP()).every(p=>p.ready))startGame()},450)}}
